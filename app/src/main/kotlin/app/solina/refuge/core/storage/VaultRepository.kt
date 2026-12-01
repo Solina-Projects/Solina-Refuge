@@ -119,7 +119,6 @@ class VaultRepository(
         }
     }
 
-
     suspend fun add(payload: ItemPayload): VaultItem = lock.withLock {
         val now = clock()
         val id = newId()
@@ -154,8 +153,6 @@ class VaultRepository(
         listOf(
             p.kind.code, p.title, p.username, p.password, p.website,
             p.totpSecret, p.otpType.code, p.cardNumber, p.bankName,
-            p.cardHolder, p.cardExpiry, p.cardCvv, p.cardPin,
-            p.iban, p.accountNumber, p.mobileBank, p.branch,
             p.fullName, p.email, p.phone, p.nationalId, p.category, p.tags.joinToString(","), p.note,
             p.body, p.checklist.joinToString(",") { "${it.text}:${it.done}" },
             p.priority.code, p.dueAt.toString(), p.repeat.code, p.done.toString(), p.linkedItemId, p.linkedNoteId,

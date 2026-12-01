@@ -119,7 +119,6 @@ import app.solina.refuge.ui.screens.RecoveryEntryScreen
 import app.solina.refuge.ui.screens.RecoveryWordsScreen
 import app.solina.refuge.ui.screens.ResetPasswordScreen
 import app.solina.refuge.scan.CardScanResult
-import app.solina.refuge.ui.screens.BankCardsScreen
 import app.solina.refuge.ui.screens.CardScanConfirmScreen
 import app.solina.refuge.ui.screens.CardScanScreen
 import app.solina.refuge.ui.screens.ScanScreen
@@ -1043,7 +1042,6 @@ private fun Root(
 private enum class Tab(val icon: ImageVector) {
     Home(RefugeIcons.Home),
     Vault(RefugeIcons.Lock),
-    BankCards(RefugeIcons.Card),
     Codes(RefugeIcons.Clock),
     NotesTasks(RefugeIcons.Checklist),
     Settings(RefugeIcons.Sliders),
@@ -2073,7 +2071,6 @@ private fun MainApp(
                             onOpenItem = { detailId = it },
                             onGoVault = { tab = Tab.Vault },
                             onGoCodes = { tab = Tab.Codes },
-                            onGoBankCards = { tab = Tab.BankCards },
                             onGoGenerator = { generator = true },
                             onAdd = { detailId = null; prefill = null; editing = true },
                             onScan = { scanning = true },
@@ -2097,20 +2094,6 @@ private fun MainApp(
                             density = listDensity,
                             showSecrets = showSecrets,
                             onToggleShowSecrets = { showSecrets = !showSecrets },
-                        )
-                        Tab.BankCards -> BankCardsScreen(
-                            items = items,
-                            onAdd = { detailId = null; prefill = ItemPayload(kind = ItemKind.Card); editing = true },
-                            onEdit = { detailId = it; editing = true },
-                            onDelete = { id ->
-                                scope.launch {
-                                    runCatching { repo.delete(id) }
-                                    toast = "به سطل زباله منتقل شد"
-                                    refreshTrash()
-                                }
-                            },
-                            onToast = { toast = it },
-                            clipboardClearMillis = clipboardClear.millis,
                         )
                         Tab.Codes -> CodesScreen(
                             items = items,
@@ -2329,7 +2312,6 @@ private fun NavBar(selected: Tab, overdueCount: Int = 0, onSelect: (Tab) -> Unit
             val label = when (t) {
                 Tab.Home -> str.tabHome
                 Tab.Vault -> str.tabVault
-                Tab.BankCards -> str.tabBankCards
                 Tab.Codes -> str.tabCodes
                 Tab.NotesTasks -> str.tabNotesTasks
                 Tab.Settings -> str.tabSettings
