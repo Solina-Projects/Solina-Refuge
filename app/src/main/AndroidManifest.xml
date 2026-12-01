@@ -7,6 +7,13 @@
     <!-- نوتیفیکیشن محلی خطا (بدون ارسال داده و بدون متن حساس در اعلان). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- آلارم دقیق یادآوری کار/یادداشت (فقط زمان؛ بدون محتوا در آلارم).
+         اگر کاربر در تنظیمات سیستم آن را خاموش کند، WorkManager جایگزین می‌شود. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- باززمان‌بندی آلارم‌های دقیق آینده پس از ریبوت (فقط زمان‌ها، بدون محتوا). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- ارتباط شبکه کاملاً اختیاری و صرفاً HTTPS (network_security_config):
          فقط در صورت اقدام مستقیم کاربر برای همگام‌سازی WebDAV، اتصال حساب Google/GitHub (OAuth PKCE)
          یا بررسی افشای رمز عبور (k-Anonymity SHA-1 prefix). هیچ ترافیک پس‌زمینهٔ خودکاری وجود ندارد. -->
@@ -124,6 +131,24 @@
             android:exported="false"
             android:theme="@style/Theme.Refuge"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- آلارم دقیق یادآوری کار/یادداشت: فقط شناسه را می‌گیرد، هیچ محتوایی ندارد. -->
+        <receiver
+            android:name=".core.notes.ReminderAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.solina.refuge.ACTION_REMINDER_ALARM" />
+            </intent-filter>
+        </receiver>
+
+        <!-- باززمان‌بندی آلارم‌های دقیق آینده پس از ریبوت (فقط زمان‌ها، بدون محتوا). -->
+        <receiver
+            android:name=".core.notes.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- ویجت «یادداشت سریع» (فاز ۳): فقط یک دکمه است، هیچ محتوایی نشان نمی‌دهد. -->
         <receiver

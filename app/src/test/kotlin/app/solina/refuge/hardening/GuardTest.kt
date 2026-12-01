@@ -19,11 +19,15 @@ class GuardTest {
     @Test fun onlyExpectedMinimalPermissions() {
         val perms = Regex("""<uses-permission[^>]*android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet()
         // CAMERA: اسکن QR؛ POST_NOTIFICATIONS: اعلان محلی خطا؛ INTERNET: فقط برای امکانات اختیاری HTTPS-only (WebDAV، k-Anonymity HIBP، OAuth PKCE).
+        // SCHEDULE_EXACT_ALARM: آلارم دقیق یادآوری کار/یادداشت (با fallback به WorkManager اگر خاموش باشد)؛
+        // RECEIVE_BOOT_COMPLETED: باززمان‌بندی همان آلارم‌های دقیق پس از ریبوت (فقط زمان‌ها، بدون محتوا).
         assertEquals(
             setOf(
                 "android.permission.CAMERA",
                 "android.permission.POST_NOTIFICATIONS",
                 "android.permission.INTERNET",
+                "android.permission.SCHEDULE_EXACT_ALARM",
+                "android.permission.RECEIVE_BOOT_COMPLETED",
             ),
             perms,
         )

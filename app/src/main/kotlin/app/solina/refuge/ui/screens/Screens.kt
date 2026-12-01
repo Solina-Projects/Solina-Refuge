@@ -215,6 +215,7 @@ fun HomeScreen(
     onOpenItem: (String) -> Unit,
     onGoVault: () -> Unit,
     onGoCodes: () -> Unit,
+    onGoBankCards: () -> Unit = {},
     onGoGenerator: () -> Unit,
     onAdd: () -> Unit,
     onScan: () -> Unit,
@@ -386,6 +387,36 @@ fun HomeScreen(
                                 } else {
                                     Text(Totp.group("•".repeat(item.payload.totpDigits)), color = c.primary, fontFamily = Mono, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, textAlign = TextAlign.Left, modifier = Modifier.fillMaxWidth())
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            val bankCards = items.filter { it.payload.kind == ItemKind.Card }
+            if (bankCards.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(str.tabBankCards, color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(str.all, color = c.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable(onClick = onGoBankCards).padding(8.dp))
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        bankCards.take(3).forEach { item ->
+                            val p = item.payload
+                            Column(
+                                Modifier
+                                    .width(156.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(c.surface)
+                                    .clickable(role = Role.Button) { onOpenItem(item.id) }
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    SIcon(RefugeIcons.Card, c.text, 20.dp)
+                                    Text(p.bankName.ifBlank { p.title }, color = c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                                }
+                                Text(if (p.cardNumber.length >= 4) "•••• " + p.cardNumber.takeLast(4) else p.cardHolder, color = c.muted, fontSize = 13.sp, fontFamily = Mono, textAlign = TextAlign.Left, maxLines = 1)
                             }
                         }
                     }
@@ -1199,6 +1230,22 @@ fun DetailScreen(
                         if (p.cardPin.isNotEmpty()) {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                             CopyRow("رمز کارت (PIN)", if (shown) p.cardPin else "••••", copyLabel = "کپی PIN") { copySensitive(ctx, "pin", p.cardPin, clipboardClearMillis); onToast("PIN کپی شد") }
+                        }
+                        if (p.iban.isNotEmpty()) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                            CopyRow("شبا", if (shown) app.solina.refuge.core.storage.formatIban(p.iban) else app.solina.refuge.core.storage.maskIban(p.iban), copyLabel = "کپی شبا") { copySensitive(ctx, "iban", p.iban, clipboardClearMillis); onToast("شبا کپی شد. ${(clipboardClearMillis / 1000L).toInt().fa()} ثانیهٔ دیگر پاک می‌شود.") }
+                        }
+                        if (p.accountNumber.isNotEmpty()) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                            CopyRow("شماره حساب", if (shown) p.accountNumber else "•••• " + p.accountNumber.takeLast(4), copyLabel = "کپی شماره حساب") { copySensitive(ctx, "account", p.accountNumber, clipboardClearMillis); onToast("شماره حساب کپی شد. ${(clipboardClearMillis / 1000L).toInt().fa()} ثانیهٔ دیگر پاک می‌شود.") }
+                        }
+                        if (p.mobileBank.isNotEmpty()) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                            CopyRow("اطلاعات همراه‌بانک", p.mobileBank, mono = false, copyLabel = "کپی اطلاعات همراه‌بانک") { copySensitive(ctx, "mobileBank", p.mobileBank, clipboardClearMillis); onToast("کپی شد") }
+                        }
+                        if (p.branch.isNotEmpty()) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                            CopyRow("شعبه", p.branch, mono = false, copyLabel = "کپی شعبه") { copySensitive(ctx, "branch", p.branch, clipboardClearMillis); onToast("کپی شد") }
                         }
                         Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                         Row(
