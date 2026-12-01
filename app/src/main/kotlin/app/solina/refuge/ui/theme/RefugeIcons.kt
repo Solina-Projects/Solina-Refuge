@@ -128,6 +128,15 @@ object RefugeIcons {
         )
     }
     val Check by lazy { build("Check", "M5 12l5 5 9-10") }
+    val Trash by lazy {
+        build(
+            "Trash",
+            "M4 7h16",
+            "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2",
+            "M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13",
+            "M10 11v6M14 11v6",
+        )
+    }
     val Attach by lazy {
         build(
             "Attach",

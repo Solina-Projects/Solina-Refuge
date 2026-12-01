@@ -109,55 +109,58 @@ internal fun Field(
  * پیش‌نویس فعلی را تحویل می‌دهد تا پس از اسکن/انصراف، نوشته‌های کاربر از دست نرود.
  */
 @Composable
-fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (ItemPayload) -> Unit, onCancel: () -> Unit, onScanCard: ((ItemPayload) -> Unit)? = null) {
+fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (ItemPayload) -> Unit, onCancel: () -> Unit, onScanCard: ((ItemPayload) -> Unit)? = null,
+    /** وقتی داده شود، نوع ورودی قفل می‌شود: انتخاب نوع پنهان می‌ماند و برای کارت فیلدهای کارت اول می‌آیند. */
+    lockedKind: ItemKind? = null,
+) {
     val c = Refuge.colors
     val str = Refuge.strings
     val start = initial ?: ItemPayload()
-    var kind by remember { mutableStateOf(start.kind) }
-    var title by remember { mutableStateOf(start.title) }
-    var category by remember { mutableStateOf(start.category) }
-    var tags by remember { mutableStateOf(start.tags) }
-    var tagInput by remember { mutableStateOf("") }
-    var icon by remember { mutableStateOf(start.icon) }
-    var favorite by remember { mutableStateOf(start.favorite) }
+    var kind by remember(start) { mutableStateOf(lockedKind ?: start.kind) }
+    var title by remember(start) { mutableStateOf(start.title) }
+    var category by remember(start) { mutableStateOf(start.category) }
+    var tags by remember(start) { mutableStateOf(start.tags) }
+    var tagInput by remember(start) { mutableStateOf("") }
+    var icon by remember(start) { mutableStateOf(start.icon) }
+    var favorite by remember(start) { mutableStateOf(start.favorite) }
 
     // Login & OTP
-    var username by remember { mutableStateOf(start.username) }
-    var password by remember { mutableStateOf(start.password) }
-    var showPw by remember { mutableStateOf(isNew) }
-    var website by remember { mutableStateOf(start.website) }
-    var totp by remember { mutableStateOf(start.totpSecret) }
-    var otpType by remember { mutableStateOf(start.otpType) }
-    var otpDigits by remember { mutableStateOf(start.totpDigits) }
-    var otpAlgo by remember { mutableStateOf(start.totpAlgorithm) }
-    var otpCounter by remember { mutableStateOf(start.totpCounter.toString()) }
+    var username by remember(start) { mutableStateOf(start.username) }
+    var password by remember(start) { mutableStateOf(start.password) }
+    var showPw by remember(start) { mutableStateOf(isNew) }
+    var website by remember(start) { mutableStateOf(start.website) }
+    var totp by remember(start) { mutableStateOf(start.totpSecret) }
+    var otpType by remember(start) { mutableStateOf(start.otpType) }
+    var otpDigits by remember(start) { mutableStateOf(start.totpDigits) }
+    var otpAlgo by remember(start) { mutableStateOf(start.totpAlgorithm) }
+    var otpCounter by remember(start) { mutableStateOf(start.totpCounter.toString()) }
 
     // Card
-    var bankName by remember { mutableStateOf(start.bankName) }
-    var holder by remember { mutableStateOf(start.cardHolder) }
-    var number by remember { mutableStateOf(start.cardNumber) }
-    var expiry by remember { mutableStateOf(start.cardExpiry) }
-    var cvv by remember { mutableStateOf(start.cardCvv) }
-    var cardPin by remember { mutableStateOf(start.cardPin) }
-    var iban by remember { mutableStateOf(start.iban) }
-    var accountNumber by remember { mutableStateOf(start.accountNumber) }
-    var mobileBank by remember { mutableStateOf(start.mobileBank) }
-    var branch by remember { mutableStateOf(start.branch) }
+    var bankName by remember(start) { mutableStateOf(start.bankName) }
+    var holder by remember(start) { mutableStateOf(start.cardHolder) }
+    var number by remember(start) { mutableStateOf(start.cardNumber) }
+    var expiry by remember(start) { mutableStateOf(start.cardExpiry) }
+    var cvv by remember(start) { mutableStateOf(start.cardCvv) }
+    var cardPin by remember(start) { mutableStateOf(start.cardPin) }
+    var iban by remember(start) { mutableStateOf(start.iban) }
+    var accountNumber by remember(start) { mutableStateOf(start.accountNumber) }
+    var mobileBank by remember(start) { mutableStateOf(start.mobileBank) }
+    var branch by remember(start) { mutableStateOf(start.branch) }
 
     // Identity
-    var fullName by remember { mutableStateOf(start.fullName) }
-    var email by remember { mutableStateOf(start.email) }
-    var phone by remember { mutableStateOf(start.phone) }
-    var nationalId by remember { mutableStateOf(start.nationalId) }
-    var company by remember { mutableStateOf(start.company) }
-    var address by remember { mutableStateOf(start.address) }
-    var city by remember { mutableStateOf(start.city) }
-    var postalCode by remember { mutableStateOf(start.postalCode) }
-    var country by remember { mutableStateOf(start.country) }
+    var fullName by remember(start) { mutableStateOf(start.fullName) }
+    var email by remember(start) { mutableStateOf(start.email) }
+    var phone by remember(start) { mutableStateOf(start.phone) }
+    var nationalId by remember(start) { mutableStateOf(start.nationalId) }
+    var company by remember(start) { mutableStateOf(start.company) }
+    var address by remember(start) { mutableStateOf(start.address) }
+    var city by remember(start) { mutableStateOf(start.city) }
+    var postalCode by remember(start) { mutableStateOf(start.postalCode) }
+    var country by remember(start) { mutableStateOf(start.country) }
 
-    var note by remember { mutableStateOf(start.note) }
-    var customFields by remember { mutableStateOf(start.customFields) }
-    var tried by remember { mutableStateOf(false) }
+    var note by remember(start) { mutableStateOf(start.note) }
+    var customFields by remember(start) { mutableStateOf(start.customFields) }
+    var tried by remember(start) { mutableStateOf(false) }
 
     val titleError = if (tried && title.isBlank()) (if (str.isFa) "عنوان لازم است" else "Title is required") else null
     val totpError = if (totp.isNotBlank() && Base32.decode(totp) == null) {
@@ -213,16 +216,235 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
         country = country.trim(),
     )
 
+    // فیلدهای عمومی (عنوان/دسته‌بندی/برچسب/آیکون/علاقه‌مندی) و فیلدهای نوع ورودی
+    // دو بلوک جداگانه‌اند تا ویرایشگر قفل‌شدهٔ کارت بتواند ترتیبشان را عوض کند.
+    val genericFields: @Composable () -> Unit = {
+            Field(if (str.isFa) "عنوان" else "Title", title, { title = it }, error = titleError)
+            Field(str.categoryLabel, category, { category = it })
+
+            // برچسب‌های چندگانه (مکمل دسته‌بندی)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (str.isFa) "برچسب‌ها (اختیاری، با ویرگول جدا کنید)" else "Tags (optional, comma-separated)", color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                if (tags.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tags.forEach { tag ->
+                            Row(
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(c.primaryContainer)
+                                    .clickable(role = Role.Button) { tags = TagHelper.removeTag(tags, tag) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(tag, color = c.onPrimaryContainer, fontSize = 13.sp)
+                                Text("✕", color = c.onPrimaryContainer, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.container)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicTextField(
+                        value = tagInput,
+                        onValueChange = { tagInput = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = c.text, fontSize = 15.sp),
+                        cursorBrush = SolidColor(c.primary),
+                        modifier = Modifier.weight(1f).height(54.dp).padding(vertical = 15.dp),
+                    )
+                    Text(
+                        if (str.isFa) "＋ افزودن" else "+ Add",
+                        color = c.primary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clickable(role = Role.Button) {
+                            val added = TagHelper.parseTags(tagInput)
+                            if (added.isNotEmpty()) {
+                                tags = (tags + added.filter { t -> tags.none { it.equals(t, ignoreCase = true) } }).take(TagHelper.MAX_TAGS)
+                                tagInput = ""
+                            }
+                        }.padding(8.dp),
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(str.customIconLabel, color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ICON_CHOICES.forEach { choice ->
+                        val selected = icon == choice
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) c.primaryContainer else c.container)
+                                .clickable(role = Role.RadioButton) { icon = choice },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(if (choice.isEmpty()) "A" else choice, color = if (selected) c.onPrimaryContainer else c.muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(str.favoriteLabel, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = favorite,
+                    onCheckedChange = { favorite = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = c.onPrimary, checkedTrackColor = c.primary,
+                        uncheckedThumbColor = c.outline, uncheckedTrackColor = c.container, uncheckedBorderColor = c.outline,
+                    ),
+                )
+            }
+    }
+    val kindFields: @Composable () -> Unit = {
+            when (kind) {
+                ItemKind.Login -> {
+                    Field(if (str.isFa) "نام کاربری یا ایمیل" else "Username or Email", username, { username = it }, mono = true, keyboard = KeyboardType.Email)
+                    Field(
+                        if (str.isFa) "رمز عبور" else "Password", password, { password = it }, mono = true, hidden = !showPw,
+                        trailing = {
+                            IconAction(if (showPw) RefugeIcons.EyeOff else RefugeIcons.Eye, "toggle") { showPw = !showPw }
+                            IconAction(RefugeIcons.Refresh, "generate") {
+                                password = PasswordGenerator.generate(20); showPw = true
+                            }
+                        },
+                    )
+                    if (password.isNotEmpty()) {
+                        val level = strengthLevel(password)
+                        StrengthBar(level, strengthLabel(level, str.isFa))
+                    }
+                    Field(if (str.isFa) "وب‌سایت" else "Website", website, { website = it }, mono = true, keyboard = KeyboardType.Uri)
+                    Field(if (str.isFa) "راز احراز هویت OTP (Base32، اختیاری)" else "OTP Secret (Base32, optional)", totp, { totp = it.uppercase() }, mono = true, error = totpError)
+                    if (totp.isNotBlank()) {
+                        AnimatedFilterRow(
+                            labels = listOf("TOTP (زمانی)", "HOTP (شمارنده‌ای)", "Steam (۵حرفی)"),
+                            selected = when (otpType) {
+                                OtpType.TOTP -> 0
+                                OtpType.HOTP -> 1
+                                OtpType.STEAM -> 2
+                            },
+                            onSelect = {
+                                otpType = when (it) {
+                                    1 -> OtpType.HOTP
+                                    2 -> OtpType.STEAM
+                                    else -> OtpType.TOTP
+                                }
+                                // استیم همیشه ۵ حرف و SHA1 است؛ انتخاب قبلی کاربر حفظ نمی‌شود.
+                                if (otpType == OtpType.STEAM) {
+                                    otpDigits = 5
+                                    otpAlgo = "SHA1"
+                                }
+                            },
+                        )
+                        if (otpType != OtpType.STEAM) {
+                            AnimatedFilterRow(
+                                labels = listOf("6 digits", "8 digits"),
+                                selected = if (otpDigits == 8) 1 else 0,
+                                onSelect = { otpDigits = if (it == 1) 8 else 6 },
+                            )
+                            AnimatedFilterRow(
+                                labels = listOf("SHA1", "SHA256", "SHA512"),
+                                selected = when (otpAlgo) { "SHA256" -> 1; "SHA512" -> 2; else -> 0 },
+                                onSelect = { otpAlgo = when (it) { 1 -> "SHA256"; 2 -> "SHA512"; else -> "SHA1" } },
+                            )
+                        }
+                        if (otpType == OtpType.HOTP) {
+                            Field(str.counterLabel, otpCounter, { otpCounter = it.filter { ch -> ch.isDigit() } }, mono = true, keyboard = KeyboardType.Number)
+                        }
+                    }
+                }
+                ItemKind.Card -> {
+                    Field(if (str.isFa) "نام بانک" else "Bank Name", bankName, { bankName = it })
+                    Field(if (str.isFa) "نام دارندهٔ کارت" else "Cardholder Name", holder, { holder = it })
+                    Field(
+                        if (str.isFa) "شمارهٔ کارت" else "Card Number",
+                        formatCardNumber(number),
+                        { number = it.filter { ch -> ch.isDigit() }.take(19) },
+                        mono = true, keyboard = KeyboardType.Number,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            Field(
+                                if (str.isFa) "انقضا (MM/YY)" else "Expiry (MM/YY)",
+                                expiry,
+                                { expiry = formatExpiry(it) },
+                                mono = true, error = expiryError,
+                            )
+                        }
+                        Box(Modifier.weight(1f)) { Field("CVV2", cvv, { cvv = it.filter { ch -> ch.isDigit() }.take(4) }, mono = true, keyboard = KeyboardType.NumberPassword) }
+                    }
+                    Field(if (str.isFa) "رمز کارت / PIN (اختیاری)" else "Card PIN (optional)", cardPin, { cardPin = it.filter { ch -> ch.isDigit() }.take(8) }, mono = true, hidden = true, keyboard = KeyboardType.NumberPassword)
+                    Field(
+                        if (str.isFa) "شبا (IR + ۲۲ رقم، اختیاری)" else "IBAN (IR + 22 digits, optional)",
+                        formatIban(iban),
+                        { iban = normalizeIban(it) },
+                        mono = true, keyboard = KeyboardType.Number, error = ibanError,
+                    )
+                    Field(if (str.isFa) "شماره حساب (اختیاری)" else "Account Number (optional)", accountNumber, { accountNumber = it.filter { ch -> ch.isDigit() }.take(20) }, mono = true, keyboard = KeyboardType.Number)
+                    Field(if (str.isFa) "اطلاعات همراه‌بانک (اختیاری؛ برنامه، نام کاربری، شمارهٔ ثبت‌شده)" else "Mobile Bank (optional; app, username, registered phone)", mobileBank, { mobileBank = it })
+                    Field(if (str.isFa) "شعبه (اختیاری)" else "Branch (optional)", branch, { branch = it })
+                    // اسکن کارت با دوربین (Track C): فقط شماره و تاریخ خوانده می‌شود،
+                    // CVV2 و PIN هرگز اسکن نمی‌شوند؛ نتیجه اول در صفحهٔ تأیید نشان داده می‌شود.
+                    if (onScanCard != null) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(c.container)
+                                .clickable(role = Role.Button) { onScanCard(currentPayload()) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (str.isFa) "اسکن کارت با دوربین" else "Scan card with camera",
+                                color = c.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+                ItemKind.Identity -> {
+                    Field(if (str.isFa) "نام و نام خانوادگی" else "Full Name", fullName, { fullName = it })
+                    Field(if (str.isFa) "ایمیل" else "Email", email, { email = it }, mono = true, keyboard = KeyboardType.Email)
+                    Field(if (str.isFa) "تلفن" else "Phone", phone, { phone = it }, mono = true, keyboard = KeyboardType.Phone)
+                    Field(if (str.isFa) "کد ملی / شماره شناسایی" else "National ID / SSN", nationalId, { nationalId = it }, mono = true)
+                    Field(if (str.isFa) "شرکت / سازمان" else "Company", company, { company = it })
+                    Field(if (str.isFa) "نشانی" else "Address", address, { address = it }, multiline = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) { Field(if (str.isFa) "شهر" else "City", city, { city = it }) }
+                        Box(Modifier.weight(1f)) { Field(if (str.isFa) "کد پستی" else "Postal Code", postalCode, { postalCode = it }, mono = true) }
+                    }
+                    Field(if (str.isFa) "کشور" else "Country", country, { country = it })
+                }
+                ItemKind.Note -> Unit
+                // یادداشت/کار بخش جدا دارند و هرگز به این ویرایشگر نمی‌رسند.
+                ItemKind.QuickNote -> Unit
+                ItemKind.Task -> Unit
+            }
+    }
+
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.statusBarsPadding().padding(top = 12.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(RefugeIcons.ChevronRight, str.cancel, tint = c.text, onClick = onCancel)
-            Text(if (isNew) str.newItem else str.editItem, color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (lockedKind == ItemKind.Card && isNew) (if (str.isFa) "کارت جدید" else "New card") else if (isNew) str.newItem else str.editItem, color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
 
-        if (isNew) {
+        if (isNew && lockedKind == null) {
             AnimatedFilterRow(
                 labels = listOf(str.kindLogin, str.kindCard, str.kindIdentity, str.kindNote),
                 selected = when (kind) {
@@ -245,218 +467,14 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
             )
         }
 
-        Field(if (str.isFa) "عنوان" else "Title", title, { title = it }, error = titleError)
-        Field(str.categoryLabel, category, { category = it })
-
-        // برچسب‌های چندگانه (مکمل دسته‌بندی)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (str.isFa) "برچسب‌ها (اختیاری، با ویرگول جدا کنید)" else "Tags (optional, comma-separated)", color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            if (tags.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tags.forEach { tag ->
-                        Row(
-                            Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(c.primaryContainer)
-                                .clickable(role = Role.Button) { tags = TagHelper.removeTag(tags, tag) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(tag, color = c.onPrimaryContainer, fontSize = 13.sp)
-                            Text("✕", color = c.onPrimaryContainer, fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(c.container)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasicTextField(
-                    value = tagInput,
-                    onValueChange = { tagInput = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = c.text, fontSize = 15.sp),
-                    cursorBrush = SolidColor(c.primary),
-                    modifier = Modifier.weight(1f).height(54.dp).padding(vertical = 15.dp),
-                )
-                Text(
-                    if (str.isFa) "＋ افزودن" else "+ Add",
-                    color = c.primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable(role = Role.Button) {
-                        val added = TagHelper.parseTags(tagInput)
-                        if (added.isNotEmpty()) {
-                            tags = (tags + added.filter { t -> tags.none { it.equals(t, ignoreCase = true) } }).take(TagHelper.MAX_TAGS)
-                            tagInput = ""
-                        }
-                    }.padding(8.dp),
-                )
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(str.customIconLabel, color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ICON_CHOICES.forEach { choice ->
-                    val selected = icon == choice
-                    Box(
-                        Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) c.primaryContainer else c.container)
-                            .clickable(role = Role.RadioButton) { icon = choice },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(if (choice.isEmpty()) "A" else choice, color = if (selected) c.onPrimaryContainer else c.muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(str.favoriteLabel, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Switch(
-                checked = favorite,
-                onCheckedChange = { favorite = it },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = c.onPrimary, checkedTrackColor = c.primary,
-                    uncheckedThumbColor = c.outline, uncheckedTrackColor = c.container, uncheckedBorderColor = c.outline,
-                ),
-            )
-        }
-
-        when (kind) {
-            ItemKind.Login -> {
-                Field(if (str.isFa) "نام کاربری یا ایمیل" else "Username or Email", username, { username = it }, mono = true, keyboard = KeyboardType.Email)
-                Field(
-                    if (str.isFa) "رمز عبور" else "Password", password, { password = it }, mono = true, hidden = !showPw,
-                    trailing = {
-                        IconAction(if (showPw) RefugeIcons.EyeOff else RefugeIcons.Eye, "toggle") { showPw = !showPw }
-                        IconAction(RefugeIcons.Refresh, "generate") {
-                            password = PasswordGenerator.generate(20); showPw = true
-                        }
-                    },
-                )
-                if (password.isNotEmpty()) {
-                    val level = strengthLevel(password)
-                    StrengthBar(level, strengthLabel(level, str.isFa))
-                }
-                Field(if (str.isFa) "وب‌سایت" else "Website", website, { website = it }, mono = true, keyboard = KeyboardType.Uri)
-                Field(if (str.isFa) "راز احراز هویت OTP (Base32، اختیاری)" else "OTP Secret (Base32, optional)", totp, { totp = it.uppercase() }, mono = true, error = totpError)
-                if (totp.isNotBlank()) {
-                    AnimatedFilterRow(
-                        labels = listOf("TOTP (زمانی)", "HOTP (شمارنده‌ای)", "Steam (۵حرفی)"),
-                        selected = when (otpType) {
-                            OtpType.TOTP -> 0
-                            OtpType.HOTP -> 1
-                            OtpType.STEAM -> 2
-                        },
-                        onSelect = {
-                            otpType = when (it) {
-                                1 -> OtpType.HOTP
-                                2 -> OtpType.STEAM
-                                else -> OtpType.TOTP
-                            }
-                            // استیم همیشه ۵ حرف و SHA1 است؛ انتخاب قبلی کاربر حفظ نمی‌شود.
-                            if (otpType == OtpType.STEAM) {
-                                otpDigits = 5
-                                otpAlgo = "SHA1"
-                            }
-                        },
-                    )
-                    if (otpType != OtpType.STEAM) {
-                        AnimatedFilterRow(
-                            labels = listOf("6 digits", "8 digits"),
-                            selected = if (otpDigits == 8) 1 else 0,
-                            onSelect = { otpDigits = if (it == 1) 8 else 6 },
-                        )
-                        AnimatedFilterRow(
-                            labels = listOf("SHA1", "SHA256", "SHA512"),
-                            selected = when (otpAlgo) { "SHA256" -> 1; "SHA512" -> 2; else -> 0 },
-                            onSelect = { otpAlgo = when (it) { 1 -> "SHA256"; 2 -> "SHA512"; else -> "SHA1" } },
-                        )
-                    }
-                    if (otpType == OtpType.HOTP) {
-                        Field(str.counterLabel, otpCounter, { otpCounter = it.filter { ch -> ch.isDigit() } }, mono = true, keyboard = KeyboardType.Number)
-                    }
-                }
-            }
-            ItemKind.Card -> {
-                Field(if (str.isFa) "نام بانک" else "Bank Name", bankName, { bankName = it })
-                Field(if (str.isFa) "نام دارندهٔ کارت" else "Cardholder Name", holder, { holder = it })
-                Field(
-                    if (str.isFa) "شمارهٔ کارت" else "Card Number",
-                    formatCardNumber(number),
-                    { number = it.filter { ch -> ch.isDigit() }.take(19) },
-                    mono = true, keyboard = KeyboardType.Number,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        Field(
-                            if (str.isFa) "انقضا (MM/YY)" else "Expiry (MM/YY)",
-                            expiry,
-                            { expiry = formatExpiry(it) },
-                            mono = true, error = expiryError,
-                        )
-                    }
-                    Box(Modifier.weight(1f)) { Field("CVV2", cvv, { cvv = it.filter { ch -> ch.isDigit() }.take(4) }, mono = true, keyboard = KeyboardType.NumberPassword) }
-                }
-                Field(if (str.isFa) "رمز کارت / PIN (اختیاری)" else "Card PIN (optional)", cardPin, { cardPin = it.filter { ch -> ch.isDigit() }.take(8) }, mono = true, hidden = true, keyboard = KeyboardType.NumberPassword)
-                Field(
-                    if (str.isFa) "شبا (IR + ۲۲ رقم، اختیاری)" else "IBAN (IR + 22 digits, optional)",
-                    formatIban(iban),
-                    { iban = normalizeIban(it) },
-                    mono = true, keyboard = KeyboardType.Number, error = ibanError,
-                )
-                Field(if (str.isFa) "شماره حساب (اختیاری)" else "Account Number (optional)", accountNumber, { accountNumber = it.filter { ch -> ch.isDigit() }.take(20) }, mono = true, keyboard = KeyboardType.Number)
-                Field(if (str.isFa) "اطلاعات همراه‌بانک (اختیاری؛ برنامه، نام کاربری، شمارهٔ ثبت‌شده)" else "Mobile Bank (optional; app, username, registered phone)", mobileBank, { mobileBank = it })
-                Field(if (str.isFa) "شعبه (اختیاری)" else "Branch (optional)", branch, { branch = it })
-                // اسکن کارت با دوربین (Track C): فقط شماره و تاریخ خوانده می‌شود،
-                // CVV2 و PIN هرگز اسکن نمی‌شوند؛ نتیجه اول در صفحهٔ تأیید نشان داده می‌شود.
-                if (onScanCard != null) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(c.container)
-                            .clickable(role = Role.Button) { onScanCard(currentPayload()) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (str.isFa) "اسکن کارت با دوربین" else "Scan card with camera",
-                            color = c.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-            ItemKind.Identity -> {
-                Field(if (str.isFa) "نام و نام خانوادگی" else "Full Name", fullName, { fullName = it })
-                Field(if (str.isFa) "ایمیل" else "Email", email, { email = it }, mono = true, keyboard = KeyboardType.Email)
-                Field(if (str.isFa) "تلفن" else "Phone", phone, { phone = it }, mono = true, keyboard = KeyboardType.Phone)
-                Field(if (str.isFa) "کد ملی / شماره شناسایی" else "National ID / SSN", nationalId, { nationalId = it }, mono = true)
-                Field(if (str.isFa) "شرکت / سازمان" else "Company", company, { company = it })
-                Field(if (str.isFa) "نشانی" else "Address", address, { address = it }, multiline = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f)) { Field(if (str.isFa) "شهر" else "City", city, { city = it }) }
-                    Box(Modifier.weight(1f)) { Field(if (str.isFa) "کد پستی" else "Postal Code", postalCode, { postalCode = it }, mono = true) }
-                }
-                Field(if (str.isFa) "کشور" else "Country", country, { country = it })
-            }
-            ItemKind.Note -> Unit
-            // یادداشت/کار بخش جدا دارند و هرگز به این ویرایشگر نمی‌رسند.
-            ItemKind.QuickNote -> Unit
-            ItemKind.Task -> Unit
+        // ویرایشگر قفل‌شدهٔ کارت: فیلدهای کارت اول می‌آیند، عنوان/دسته‌بندی بعد؛
+        // در بقیهٔ حالت‌ها ترتیب همیشگی (عمومی اول، فیلد نوع بعد) حفظ می‌شود.
+        if (lockedKind == ItemKind.Card) {
+            kindFields()
+            genericFields()
+        } else {
+            genericFields()
+            kindFields()
         }
 
         Field(

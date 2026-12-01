@@ -49,6 +49,7 @@ import app.solina.refuge.ui.components.CLIPBOARD_CLEAR_MILLIS
 import app.solina.refuge.ui.components.Card
 import app.solina.refuge.ui.components.IconAction
 import app.solina.refuge.ui.components.Mono
+import app.solina.refuge.ui.components.Pill
 import app.solina.refuge.ui.components.SIcon
 import app.solina.refuge.ui.components.copySensitive
 import app.solina.refuge.ui.theme.Refuge
@@ -70,6 +71,8 @@ fun BankCardsScreen(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
+    trashedCount: Int = 0,
+    onOpenTrash: () -> Unit = {},
     onToast: (String) -> Unit = {},
     clipboardClearMillis: Long = CLIPBOARD_CLEAR_MILLIS,
 ) {
@@ -140,6 +143,21 @@ fun BankCardsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
+            // سطل زباله از همین بخش هم باز می‌شود؛ حذف کارت‌ها به آنجا می‌رود.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(c.container)
+                    .clickable(role = Role.Button, onClick = onOpenTrash)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(str.trashTitle, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                if (trashedCount > 0) Pill(trashedCount.fa(), c.primaryContainer, c.onPrimaryContainer)
+                SIcon(RefugeIcons.ChevronRight, c.muted, 20.dp)
             }
             if (cards.isEmpty()) {
                 if (items.none { it.payload.kind == ItemKind.Card }) {
