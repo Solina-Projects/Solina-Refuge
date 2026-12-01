@@ -37,8 +37,15 @@ object TaskNotifier {
         }
     }
 
-    /** پیام کلی یادآوری؛ هیچ‌وقت عنوان یا متن کار به اینجا نمی‌رسد. */
-    fun notifyDue(context: Context, dueCount: Int, overdueCount: Int) {
+    /** پیام کلی یادآوری؛ هیچ‌وقت عنوان یا متن کار/یادداشت به اینجا نمی‌رسد. */
+    fun notifyDue(context: Context, dueCount: Int, overdueCount: Int) =
+        notifyDue(context, dueCount, overdueCount, dueNotes = 0, overdueNotes = 0)
+
+    /**
+     * پیام کلی یادآوری، تفکیک‌شدهٔ کار و یادداشت؛ فقط تعداد و نوع آیتم گفته می‌شود،
+     * هرگز عنوان یا متن. ارقام غربی (مطابق قرارداد این بخش).
+     */
+    fun notifyDue(context: Context, dueTasks: Int, overdueTasks: Int, dueNotes: Int, overdueNotes: Int) {
         val app = context.applicationContext
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(app, android.Manifest.permission.POST_NOTIFICATIONS) !=
@@ -46,12 +53,13 @@ object TaskNotifier {
         ) return
         runCatching {
             createChannel(app)
-            val text = when {
-                overdueCount > 0 && dueCount > 0 -> "یک کار عقب‌افتاده داری و موعد یک کار دیگر هم رسیده است"
-                overdueCount > 0 -> if (overdueCount == 1) "یک کار عقب‌افتاده داری" else "$overdueCount کار عقب‌افتاده داری"
-                dueCount == 1 -> "موعد یک کار رسیده است"
-                else -> "موعد $dueCount کار رسیده است"
-            }.replaceDigitsFa()
+            val parts = ArrayList<String>()
+            if (overdueTasks > 0) parts += if (overdueTasks == 1) "یک کار عقب‌افتاده داری" else "$overdueTasks کار عقب‌افتاده داری"
+            if (dueTasks > 0) parts += if (dueTasks == 1) "موعد یک کار رسیده است" else "موعد $dueTasks کار رسیده است"
+            if (overdueNotes > 0) parts += if (overdueNotes == 1) "یک یادداشت عقب‌افتاده داری" else "$overdueNotes یادداشت عقب‌افتاده داری"
+            if (dueNotes > 0) parts += if (dueNotes == 1) "موعد یک یادداشت رسیده است" else "موعد $dueNotes یادداشت رسیده است"
+            if (parts.isEmpty()) return@runCatching
+            val text = parts.joinToString("؛ ")
             val intent = Intent(app, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(MainActivity.EXTRA_OPEN_NOTES, true)
@@ -70,12 +78,5 @@ object TaskNotifier {
             (app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .notify(NOTIFICATION_ID, notification)
         }
-    }
-
-    private fun String.replaceDigitsFa(): String {
-        val fa = "۰۱۲۳۴۵۶۷۸۹"
-        val sb = StringBuilder(length)
-        for (ch in this) sb.append(if (ch in '0'..'9') fa[ch - '0'] else ch)
-        return sb.toString()
     }
 }

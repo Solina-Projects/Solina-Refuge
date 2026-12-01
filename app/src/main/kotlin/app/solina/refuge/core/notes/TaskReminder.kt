@@ -59,21 +59,24 @@ class TaskReminderWorker(appContext: Context, params: WorkerParameters) : Corout
         val now = System.currentTimeMillis()
         return try {
             val dues = container.repository.taskDues()
-            var dueCount = 0
-            var overdueCount = 0
-            for (meta in dues) {
-                if (meta.dueAt <= 0 || meta.dueAt > now) continue
-                val overdue = meta.dueAt < now - OVERDUE_GRACE_MILLIS
-                val neverNotified = meta.notifiedAt == 0L
-                val staleReminder = meta.notifiedAt > 0 && now - meta.notifiedAt >= 24 * 60 * 60 * 1000L
-                if (neverNotified || staleReminder) {
-                    if (overdue) overdueCount++ else dueCount++
-                    container.repository.markTaskNotified(meta.id, now)
+            // شمارش خالص (فقط زمان + نوع)؛ هیچ محتوایی خوانده نمی‌شود.
+            val counts = countDueReminders(dues, now, OVERDUE_GRACE_MILLIS)
+            if (counts.total > 0) {
+                for (meta in dues) {
+                    if (isDueReminder(meta, now)) container.repository.markTaskNotified(meta.id, now)
                 }
-            }
-            if (dueCount > 0 || overdueCount > 0) {
-                TaskNotifier.notifyDue(applicationContext, dueCount, overdueCount)
-                DiagLog.log("TASKREM", "notified due=$dueCount overdue=$overdueCount")
+                TaskNotifier.notifyDue(
+                    applicationContext,
+                    dueTasks = counts.dueTasks,
+                    overdueTasks = counts.overdueTasks,
+                    dueNotes = counts.dueNotes,
+                    overdueNotes = counts.overdueNotes,
+                )
+                DiagLog.log(
+                    "TASKREM",
+                    "notified tasks due=${counts.dueTasks} overdue=${counts.overdueTasks} " +
+                        "notes due=${counts.dueNotes} overdue=${counts.overdueNotes}",
+                )
             }
             Result.success()
         } catch (e: Exception) {
