@@ -89,6 +89,11 @@ data class ItemPayload(
     // فیلدهای تکمیلی کارت
     val bankName: String = "",
     val cardPin: String = "",
+    // اطلاعات بانکی تکمیلی (شبا، حساب، همراه‌بانک، شعبه) — داخل blob رمز می‌شوند.
+    val iban: String = "",
+    val accountNumber: String = "",
+    val mobileBank: String = "",
+    val branch: String = "",
     // هویت و نشانی (Identity)
     val fullName: String = "",
     val email: String = "",
@@ -138,6 +143,7 @@ data class ItemPayload(
         if (totpSecret.isBlank()) return false
         if (password.isNotBlank() || website.isNotBlank() || cardNumber.isNotBlank() || bankName.isNotBlank()
             || cardHolder.isNotBlank() || cardExpiry.isNotBlank() || cardCvv.isNotBlank() || cardPin.isNotBlank()
+            || iban.isNotBlank() || accountNumber.isNotBlank() || mobileBank.isNotBlank() || branch.isNotBlank()
             || fullName.isNotBlank() || email.isNotBlank() || phone.isNotBlank() || nationalId.isNotBlank()
             || address.isNotBlank() || city.isNotBlank() || postalCode.isNotBlank() || country.isNotBlank()
             || company.isNotBlank() || body.isNotBlank() || customFields.isNotEmpty() || passkeys.isNotEmpty()
@@ -172,6 +178,10 @@ data class ItemPayload(
         if (icon.isNotEmpty()) o.put("icon", icon)
         if (bankName.isNotEmpty()) o.put("bankName", bankName)
         if (cardPin.isNotEmpty()) o.put("cardPin", cardPin)
+        if (iban.isNotEmpty()) o.put("iban", iban)
+        if (accountNumber.isNotEmpty()) o.put("accountNumber", accountNumber)
+        if (mobileBank.isNotEmpty()) o.put("mobileBank", mobileBank)
+        if (branch.isNotEmpty()) o.put("branch", branch)
         if (fullName.isNotEmpty()) o.put("fullName", fullName)
         if (email.isNotEmpty()) o.put("email", email)
         if (phone.isNotEmpty()) o.put("phone", phone)
@@ -247,6 +257,10 @@ data class ItemPayload(
                 icon = o.optString("icon"),
                 bankName = o.optString("bankName"),
                 cardPin = o.optString("cardPin"),
+                iban = o.optString("iban"),
+                accountNumber = o.optString("accountNumber"),
+                mobileBank = o.optString("mobileBank"),
+                branch = o.optString("branch"),
                 fullName = o.optString("fullName"),
                 email = o.optString("email"),
                 phone = o.optString("phone"),

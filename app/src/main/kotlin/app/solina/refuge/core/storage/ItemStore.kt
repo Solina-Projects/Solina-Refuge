@@ -16,11 +16,13 @@ class StoredItem(
 )
 
 /**
- * فرادادهٔ متن‌باز موعد یک کار (فاز ۳): فقط شناسه و زمان موعد، بدون هیچ عنوان یا متنی.
+ * فرادادهٔ متن‌باز موعد یک کار یا یادداشت (فاز ۳): فقط شناسه و زمان موعد، بدون هیچ عنوان یا متنی.
  * یادآور WorkManager با همین جدول و درحالی‌که خزانه قفل است کار می‌کند؛ چون هیچ محتوایی
  * اینجا نیست، نوتیفیکیشن هم فقط پیام کلی نشان می‌دهد.
+ * [kind] فقط «task» یا «note» است تا اعلان بتواند یادداشت و کار را از هم جدا کند؛
+ * ردیف‌های قدیمی (پیش از مهاجرت ۳←۴) پیش‌فرض «task» می‌گیرند.
  */
-class TaskDueMeta(val id: String, val dueAt: Long, val notifiedAt: Long)
+class TaskDueMeta(val id: String, val dueAt: Long, val notifiedAt: Long, val kind: String = "task")
 
 /** نسخهٔ قدیمی یک ورودی که رمزشده نگه داشته می‌شود. */
 class StoredHistory(
@@ -102,8 +104,8 @@ interface ItemStore {
 
     // ── فرادادهٔ موعد کارها (فاز ۳) ──
     // پیاده‌سازی پیش‌فرض خالی است تا ذخیره‌های آزمایشی قدیمی نشکنند؛ RoomItemStore آن را بازنویسی می‌کند.
-    /** ثبت/به‌روزرسانی موعد متن‌باز یک کار؛ فقط برای کارهای ناتمامِ دارای موعد صدا زده می‌شود. */
-    suspend fun saveTaskDue(id: String, dueAt: Long, notifiedAt: Long = 0L, vaultId: String = MultiVaultDesign.DEFAULT_VAULT_ID) {}
+    /** ثبت/به‌روزرسانی موعد متن‌باز یک کار یا یادداشت؛ فقط برای آیتم‌های دارای موعد صدا زده می‌شود. */
+    suspend fun saveTaskDue(id: String, dueAt: Long, notifiedAt: Long = 0L, vaultId: String = MultiVaultDesign.DEFAULT_VAULT_ID, kind: String = "task") {}
     /** حذف ردیف موعد (کار انجام شد، موعد برداشته شد، یا ورودی حذف شد). */
     suspend fun deleteTaskDue(id: String, vaultId: String = MultiVaultDesign.DEFAULT_VAULT_ID) {}
     /** همهٔ موعدهای متن‌باز (برای یادآور پس‌زمینه در حالت قفل). */

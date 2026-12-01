@@ -26,7 +26,9 @@ object HistoryDiff {
         ) out += ChangedField.Totp
         if (old.cardNumber != new.cardNumber || old.bankName != new.bankName ||
             old.cardHolder != new.cardHolder || old.cardExpiry != new.cardExpiry ||
-            old.cardCvv != new.cardCvv || old.cardPin != new.cardPin
+            old.cardCvv != new.cardCvv || old.cardPin != new.cardPin ||
+            old.iban != new.iban || old.accountNumber != new.accountNumber ||
+            old.mobileBank != new.mobileBank || old.branch != new.branch
         ) out += ChangedField.Card
         if (old.fullName != new.fullName || old.email != new.email || old.phone != new.phone ||
             old.nationalId != new.nationalId || old.company != new.company ||

@@ -39,8 +39,9 @@ class HistoryRow(
 )
 
 /**
- * فرادادهٔ متن‌باز موعد کار (فاز ۳). فقط شناسهٔ کار، زمان موعد و زمان آخرین یادآوری؛
- * هیچ عنوان، متن یا محتوای دیگری اینجا ذخیره نمی‌شود — محتوا فقط داخل blob رمز خزانه است.
+ * فرادادهٔ متن‌باز موعد کار یا یادداشت (فاز ۳). فقط شناسهٔ آیتم، زمان موعد، زمان آخرین یادآوری
+ * و نوع آیتم (`task` یا `note`)؛ هیچ عنوان، متن یا محتوای دیگری اینجا ذخیره نمی‌شود —
+ * محتوا فقط داخل blob رمز خزانه است. ردیف‌های قدیمی (پیش از مهاجرت ۳←۴) نوع `task` می‌گیرند.
  */
 @Entity(tableName = "task_due")
 class TaskDueRow(
@@ -48,6 +49,7 @@ class TaskDueRow(
     val dueAt: Long,
     val notifiedAt: Long,
     val vaultId: String = app.solina.refuge.core.crypto.MultiVaultDesign.DEFAULT_VAULT_ID,
+    val kind: String = "task",
 )
 
 /**
@@ -147,7 +149,7 @@ interface ItemDao {
     suspend fun wipeAttachments()
 }
 
-@Database(entities = [ItemRow::class, HistoryRow::class, TaskDueRow::class, AttachmentRow::class], version = 3, exportSchema = false)
+@Database(entities = [ItemRow::class, HistoryRow::class, TaskDueRow::class, AttachmentRow::class], version = 4, exportSchema = false)
 abstract class RefugeDatabase : RoomDatabase() {
     abstract fun dao(): ItemDao
 
@@ -179,9 +181,21 @@ abstract class RefugeDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * مهاجرت ۳ ← ۴ (یادآوری یادداشت + آلارم دقیق): ستون `kind` به جدول متن‌باز موعدها
+         * اضافه می‌شود تا اعلان، یادداشت و کار را از هم جدا کند؛ ردیف‌های قدیمی
+         * (همه کار بودند، چون یادداشت تا اینجا موعد نداشت) پیش‌فرض `task` می‌گیرند.
+         * هیچ محتوایی به جدول اضافه نمی‌شود — فقط نوع آیتم.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `task_due` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'task'")
+            }
+        }
+
         fun open(context: Context): RefugeDatabase =
             Room.databaseBuilder(context.applicationContext, RefugeDatabase::class.java, "refuge.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(object : Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         // بازنویسی صفحات حذف‌شده با صفر برای کاهش باقی‌ماندهٔ متادیتا/بلاب در دیسک
@@ -253,8 +267,8 @@ class RoomItemStore(private val db: RefugeDatabase) : ItemStore {
         }
     }
 
-    override suspend fun saveTaskDue(id: String, dueAt: Long, notifiedAt: Long, vaultId: String) {
-        dao.upsertTaskDue(TaskDueRow(id, dueAt, notifiedAt, vaultId))
+    override suspend fun saveTaskDue(id: String, dueAt: Long, notifiedAt: Long, vaultId: String, kind: String) {
+        dao.upsertTaskDue(TaskDueRow(id, dueAt, notifiedAt, vaultId, kind))
     }
 
     override suspend fun deleteTaskDue(id: String, vaultId: String) {
@@ -262,7 +276,7 @@ class RoomItemStore(private val db: RefugeDatabase) : ItemStore {
     }
 
     override suspend fun allTaskDues(vaultId: String): List<TaskDueMeta> =
-        dao.allTaskDues(vaultId).map { TaskDueMeta(it.id, it.dueAt, it.notifiedAt) }
+        dao.allTaskDues(vaultId).map { TaskDueMeta(it.id, it.dueAt, it.notifiedAt, it.kind) }
 
     override suspend fun attachments(itemId: String): List<StoredAttachment> =
         dao.attachments(itemId).map { it.toStored() }

@@ -83,6 +83,11 @@ data class AppStrings(
     val passkeyFailed: String,
     val autosaveTitle: String,
     val autosaveSub: String,
+    // ── کارت‌های بانکی ──
+    val tabBankCards: String,
+    val searchBankCards: String,
+    val bankCardsEmpty: String,
+    val bankCardsEmptyBody: String,
     // ── یادداشت و کارها (فاز ۳) ──
     val tabNotesTasks: String,
     val notesSub: String,
@@ -129,6 +134,8 @@ data class AppStrings(
     val newNote: String,
     val newTask: String,
     val quickNote: String,
+    val categoryHint: String,
+    val setDueDate: String,
 )
 
 val PersianStrings = AppStrings(
@@ -209,6 +216,10 @@ val PersianStrings = AppStrings(
     passkeyFailed = "ساخت Passkey ناموفق بود",
     autosaveTitle = "پیشنهاد ذخیرهٔ رمز جدید",
     autosaveSub = "وقتی در برنامه یا سایتی رمز تازه وارد می‌کنید، سیستم پیشنهاد ذخیره در Solina Refuge را نشان می‌دهد. خاموش که باشد، هیچ‌وقت پیشنهاد نمی‌شود.",
+    tabBankCards = "کارت‌های بانکی",
+    searchBankCards = "جست‌وجو در کارت‌ها…",
+    bankCardsEmpty = "هنوز کارتی ثبت نکرده‌ای",
+    bankCardsEmptyBody = "با دکمهٔ «+» یک کارت بانکی اضافه کن؛ شماره، شبا و اطلاعات همراه‌بانک همه رمز می‌شوند.",
     tabNotesTasks = "یادداشت و کارها",
     notesSub = "یادداشت‌ها",
     tasksSub = "کارها",
@@ -254,6 +265,8 @@ val PersianStrings = AppStrings(
     newNote = "یادداشت جدید",
     newTask = "کار جدید",
     quickNote = "یادداشت سریع",
+    categoryHint = "دسته‌بندی… مثل «لیست خرید»",
+    setDueDate = "تعیین موعد",
 )
 
 val EnglishStrings = AppStrings(
@@ -334,6 +347,10 @@ val EnglishStrings = AppStrings(
     passkeyFailed = "Passkey creation failed",
     autosaveTitle = "Offer to save new passwords",
     autosaveSub = "When you enter a new password in an app or site, the system offers to save it in Solina Refuge. When off, it never asks.",
+    tabBankCards = "Bank Cards",
+    searchBankCards = "Search bank cards…",
+    bankCardsEmpty = "No bank cards yet",
+    bankCardsEmptyBody = "Tap «+» to add a bank card; the number, IBAN and mobile-banking details are all encrypted.",
     tabNotesTasks = "Notes & Tasks",
     notesSub = "Notes",
     tasksSub = "Tasks",
@@ -379,6 +396,8 @@ val EnglishStrings = AppStrings(
     newNote = "New note",
     newTask = "New task",
     quickNote = "Quick note",
+    categoryHint = "Category… e.g. shopping list",
+    setDueDate = "Set due date",
 )
 
 fun stringsFor(lang: AppLanguage): AppStrings = when (lang) {
