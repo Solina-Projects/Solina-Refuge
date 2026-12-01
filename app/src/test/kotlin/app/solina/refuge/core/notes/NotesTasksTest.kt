@@ -8,7 +8,6 @@ import app.solina.refuge.core.storage.CheckItem
 import app.solina.refuge.core.storage.ItemKind
 import app.solina.refuge.core.storage.ItemPayload
 import app.solina.refuge.core.storage.TagHelper
-import app.solina.refuge.core.storage.TaskDueMeta
 import app.solina.refuge.core.storage.TaskPriority
 import app.solina.refuge.core.storage.TaskRepeat
 import app.solina.refuge.core.storage.VaultItem
@@ -171,79 +170,6 @@ class NotesTasksTest {
         assertEquals(2, searched.size)
         val byText = searchNotesTasks(listOf(n), listOf(t), "شیر")
         assertEquals(listOf("n1"), byText.map { it.id })
-    }
-
-    // ── دسته‌بندی آزاد ──
-
-    @Test fun distinctCategoriesSortedAndDeduped() {
-        val items = listOf(
-            VaultItem("1", 1, ItemPayload(kind = ItemKind.QuickNote, category = "قسط")),
-            VaultItem("2", 1, ItemPayload(kind = ItemKind.Task, category = "  لیست خرید  ")),
-            VaultItem("3", 1, ItemPayload(kind = ItemKind.Task, category = "قسط")),
-            VaultItem("4", 1, ItemPayload(kind = ItemKind.QuickNote, category = "")),
-            VaultItem("5", 1, ItemPayload(kind = ItemKind.QuickNote, category = "   ")),
-            VaultItem("6", 1, ItemPayload(kind = ItemKind.Task, category = "بدهی")),
-        )
-        assertEquals(listOf("بدهی", "قسط", "لیست خرید"), distinctCategories(items))
-        assertEquals(emptyList<String>(), distinctCategories(emptyList()))
-    }
-
-    @Test fun normalizeCategoryTrimsAndCaps() {
-        assertEquals("قسط", normalizeCategory("  قسط  "))
-        assertEquals("", normalizeCategory("   "))
-        assertEquals("x".repeat(MAX_CATEGORY_LENGTH), normalizeCategory("x".repeat(200)))
-    }
-
-    @Test fun filterByCategoryKeepsOnlyThatCategory() {
-        val items = listOf(
-            VaultItem("1", 1, ItemPayload(kind = ItemKind.Task, title = "الف", category = "قسط")),
-            VaultItem("2", 1, ItemPayload(kind = ItemKind.Task, title = "ب", category = "بدهی")),
-            VaultItem("3", 1, ItemPayload(kind = ItemKind.QuickNote, title = "ج", category = "قسط")),
-            VaultItem("4", 1, ItemPayload(kind = ItemKind.Task, title = "د")),
-        )
-        assertEquals(listOf("1", "3"), filterByCategory(items, "قسط").map { it.id })
-        assertEquals(listOf("1", "3"), filterByCategory(items, "  قسط ").map { it.id })
-        assertEquals(4, filterByCategory(items, null).size)
-        assertEquals(4, filterByCategory(items, "  ").size)
-        assertEquals(emptyList<VaultItem>(), filterByCategory(items, "ندارد"))
-    }
-
-    // ── شمارش خالص موعدها (کار/یادداشت) ──
-
-    @Test fun countDueRemindersSeparatesNotesAndTasks() {
-        val dues = listOf(
-            TaskDueMeta("t-due", now - 1_000L, 0L, "task"),
-            TaskDueMeta("t-overdue", now - 2 * 3_600_000L, 0L, "task"),
-            TaskDueMeta("n-due", now - 1_000L, 0L, "note"),
-            TaskDueMeta("n-overdue", now - 3 * 3_600_000L, 0L, "note"),
-            TaskDueMeta("t-future", now + 3_600_000L, 0L, "task"),
-            TaskDueMeta("n-notified", now - 1_000L, now - 1_000L, "note"),
-            TaskDueMeta("t-stale", now - 1_000L, now - 25 * 3_600_000L, "task"),
-            TaskDueMeta("t-nodue", 0L, 0L, "task"),
-        )
-        val counts = countDueReminders(dues, now)
-        assertEquals(DueCounts(dueTasks = 2, overdueTasks = 1, dueNotes = 1, overdueNotes = 1), counts)
-        assertEquals(5, counts.total)
-    }
-
-    @Test fun isDueReminderRules() {
-        assertFalse(isDueReminder(TaskDueMeta("a", 0L, 0L), now))
-        assertFalse(isDueReminder(TaskDueMeta("a", now + 1L, 0L), now))
-        assertTrue(isDueReminder(TaskDueMeta("a", now, 0L), now))
-        assertFalse(isDueReminder(TaskDueMeta("a", now - 1L, now - 1_000L), now))
-        assertTrue(isDueReminder(TaskDueMeta("a", now - 1L, now - 24 * 3_600_000L), now))
-    }
-
-    @Test fun overdueGraceIsOneHour() {
-        val justDue = TaskDueMeta("a", now - 59 * 60_000L, 0L, "task")
-        val justOverdue = TaskDueMeta("b", now - 61 * 60_000L, 0L, "task")
-        assertFalse(isOverdueReminder(justDue, now))
-        assertTrue(isOverdueReminder(justOverdue, now))
-        assertFalse(isOverdueReminder(TaskDueMeta("c", 0L, 0L), now))
-    }
-
-    @Test fun taskDueMetaDefaultsToTaskKind() {
-        assertEquals("task", TaskDueMeta("x", now, 0L).kind)
     }
 
     // ── شمسی ↔ میلادی ──

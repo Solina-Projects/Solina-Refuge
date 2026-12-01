@@ -46,8 +46,8 @@ open class FakeStore : ItemStore {
         hist.removeAll { it.vaultId == vaultId }
         dues.keys.removeAll { it.startsWith("$vaultId|") }
     }
-    override suspend fun saveTaskDue(id: String, dueAt: Long, notifiedAt: Long, vaultId: String, kind: String) {
-        dues["$vaultId|$id"] = TaskDueMeta(id, dueAt, notifiedAt, kind)
+    override suspend fun saveTaskDue(id: String, dueAt: Long, notifiedAt: Long, vaultId: String) {
+        dues["$vaultId|$id"] = TaskDueMeta(id, dueAt, notifiedAt)
     }
     override suspend fun deleteTaskDue(id: String, vaultId: String) {
         dues.remove("$vaultId|$id")
@@ -194,39 +194,6 @@ class RepositoryTest {
         assertEquals(111L, r.items.value.first { it.payload.title == "B" }.payload.createdAt)
         val r2 = repo(store, session); r2.load()
         assertEquals(2, r2.items.value.size)
-    }
-
-    @Test fun noteDueSyncedWithKindNoteAndTaskWithKindTask() = runBlocking {
-        val store = FakeStore(); val r = repo(store)
-        val note = r.add(ItemPayload(kind = ItemKind.QuickNote, title = "یادداشت", body = "متن", dueAt = 5_000L))
-        val task = r.add(ItemPayload(kind = ItemKind.Task, title = "کار", dueAt = 6_000L))
-        val login = r.add(login("ورود"))
-        val dues = store.allTaskDues().associateBy { it.id }
-        assertEquals("note", dues[note.id]?.kind)
-        assertEquals(5_000L, dues[note.id]?.dueAt)
-        assertEquals("task", dues[task.id]?.kind)
-        assertNull(dues[login.id])
-        // علامت یادآوری نوع ردیف را حفظ می‌کند.
-        r.markTaskNotified(note.id, 9_000L)
-        assertEquals("note", store.allTaskDues().first { it.id == note.id }.kind)
-        assertEquals(9_000L, store.allTaskDues().first { it.id == note.id }.notifiedAt)
-        // بایگانی یادداشت یا انجام کار، ردیف موعد را پاک می‌کند.
-        r.update(note.id, note.payload.copy(archived = true))
-        assertNull(store.allTaskDues().firstOrNull { it.id == note.id })
-        r.update(task.id, task.payload.copy(done = true))
-        assertNull(store.allTaskDues().firstOrNull { it.id == task.id })
-    }
-
-    @Test fun loadReconcilesNoteDuesWithKind() = runBlocking {
-        val store = FakeStore(); val session = unlockedSession()
-        val r = repo(store, session)
-        r.add(ItemPayload(kind = ItemKind.QuickNote, title = "یادداشت", body = "متن", dueAt = 7_000L))
-        val r2 = repo(store, session)
-        r2.load()
-        val dues = store.allTaskDues()
-        assertEquals(1, dues.size)
-        assertEquals("note", dues.single().kind)
-        assertEquals(7_000L, dues.single().dueAt)
     }
 
     @Test fun clearEmptiesMemory() = runBlocking {

@@ -5,7 +5,6 @@ import app.solina.refuge.core.gregorianToJalali
 import app.solina.refuge.core.storage.ItemKind
 import app.solina.refuge.core.storage.ItemPayload
 import app.solina.refuge.core.storage.TagHelper
-import app.solina.refuge.core.storage.TaskDueMeta
 import app.solina.refuge.core.storage.TaskRepeat
 import app.solina.refuge.core.storage.VaultItem
 import java.time.Instant
@@ -132,69 +131,3 @@ fun searchNotesTasks(
 /** آیا یک برچسب، ورودی خزانه + یادداشت + کار را با هم پیدا می‌کند؟ (برای تست یکپارچگی برچسب‌ها) */
 fun itemsWithTag(items: List<VaultItem>, tag: String): List<VaultItem> =
     items.filter { TagHelper.matchesTag(it.payload, tag) }
-
-// ── دسته‌بندی آزاد یادداشت و کار ──
-
-/** حداکثر طول دسته‌بندی (هم‌اندازهٔ برچسب فیلد سفارشی). */
-const val MAX_CATEGORY_LENGTH = 64
-
-/** پاک‌سازی دسته‌بندیِ تایپ‌شدهٔ کاربر: حذف فاصله‌های دو سر و بریدن به حداکثر طول. */
-fun normalizeCategory(raw: String): String = raw.trim().take(MAX_CATEGORY_LENGTH)
-
-/** دسته‌بندی‌های متمایزِ غیرخالیِ این آیتم‌ها، مرتب‌شده (برای چیپ پیشنهاد و فیلتر). */
-fun distinctCategories(items: List<VaultItem>): List<String> =
-    items.mapNotNull { normalizeCategory(it.payload.category).takeIf { it.isNotEmpty() } }
-        .distinct().sorted()
-
-/** فیلتر بر اساس دسته‌بندی؛ null یا خالی یعنی «همه». مقایسه بعد از پاک‌سازی انجام می‌شود. */
-fun filterByCategory(items: List<VaultItem>, category: String?): List<VaultItem> {
-    val c = category?.let { normalizeCategory(it) }.orEmpty()
-    if (c.isEmpty()) return items
-    return items.filter { normalizeCategory(it.payload.category) == c }
-}
-
-// ── شمارش خالص موعدهای یادآوری (برای کارگر WorkManager و آلارم دقیق) ──
-
-/** شمارش موعدهای رسیده، تفکیک‌شدهٔ کار/یادداشت و سر موعد/عقب‌افتاده. */
-data class DueCounts(
-    val dueTasks: Int = 0,
-    val overdueTasks: Int = 0,
-    val dueNotes: Int = 0,
-    val overdueNotes: Int = 0,
-) {
-    val total: Int get() = dueTasks + overdueTasks + dueNotes + overdueNotes
-}
-
-/** آیا این ردیف موعد، الان وقتش رسیده و هنوز یادآوری‌اش فرستاده نشده است؟ (بدون محتوا؛ فقط زمان.) */
-fun isDueReminder(meta: TaskDueMeta, now: Long): Boolean {
-    if (meta.dueAt <= 0 || meta.dueAt > now) return false
-    if (meta.notifiedAt == 0L) return true
-    // یادآوریِ یک بار فرستاده‌شده فقط بعد از ۲۴ ساعت دوباره فرستاده می‌شود.
-    return now - meta.notifiedAt >= 24 * 60 * 60 * 1000L
-}
-
-/** آیا موعد این ردیف از مهلت «سر موعد» گذشته و «عقب‌افتاده» حساب می‌شود؟ */
-fun isOverdueReminder(meta: TaskDueMeta, now: Long, overdueGraceMillis: Long = 60 * 60 * 1000L): Boolean =
-    meta.dueAt > 0 && meta.dueAt < now - overdueGraceMillis
-
-/** شمارش خالص موعدها؛ نوع یادداشت/کار از ستون kind ردیف خوانده می‌شود، نه از محتوا. */
-fun countDueReminders(
-    dues: List<TaskDueMeta>,
-    now: Long,
-    overdueGraceMillis: Long = 60 * 60 * 1000L,
-): DueCounts {
-    var dueTasks = 0
-    var overdueTasks = 0
-    var dueNotes = 0
-    var overdueNotes = 0
-    for (meta in dues) {
-        if (!isDueReminder(meta, now)) continue
-        val overdue = isOverdueReminder(meta, now, overdueGraceMillis)
-        if (meta.kind == "note") {
-            if (overdue) overdueNotes++ else dueNotes++
-        } else {
-            if (overdue) overdueTasks++ else dueTasks++
-        }
-    }
-    return DueCounts(dueTasks, overdueTasks, dueNotes, overdueNotes)
-}

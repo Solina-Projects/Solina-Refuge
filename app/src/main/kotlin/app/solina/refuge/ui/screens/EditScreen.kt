@@ -48,12 +48,6 @@ import app.solina.refuge.core.PasswordGenerator
 import app.solina.refuge.core.storage.ItemKind
 import app.solina.refuge.core.storage.ItemPayload
 import app.solina.refuge.core.storage.TagHelper
-import app.solina.refuge.core.storage.formatIban
-import app.solina.refuge.core.storage.isValidExpiryNotPast
-import app.solina.refuge.core.storage.isValidIranIban
-import app.solina.refuge.core.storage.normalizeIban
-import app.solina.refuge.scan.formatCardNumber
-import app.solina.refuge.scan.formatExpiry
 import app.solina.refuge.ui.components.AnimatedFilterRow
 import app.solina.refuge.ui.components.IconAction
 import app.solina.refuge.ui.components.Mono
@@ -139,10 +133,6 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
     var expiry by remember { mutableStateOf(start.cardExpiry) }
     var cvv by remember { mutableStateOf(start.cardCvv) }
     var cardPin by remember { mutableStateOf(start.cardPin) }
-    var iban by remember { mutableStateOf(start.iban) }
-    var accountNumber by remember { mutableStateOf(start.accountNumber) }
-    var mobileBank by remember { mutableStateOf(start.mobileBank) }
-    var branch by remember { mutableStateOf(start.branch) }
 
     // Identity
     var fullName by remember { mutableStateOf(start.fullName) }
@@ -162,14 +152,6 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
     val titleError = if (tried && title.isBlank()) (if (str.isFa) "عنوان لازم است" else "Title is required") else null
     val totpError = if (totp.isNotBlank() && Base32.decode(totp) == null) {
         if (str.isFa) "راز OTP باید Base32 معتبر باشد (A–Z و ۲–۷)" else "OTP secret must be valid Base32"
-    } else null
-    // خطای کارت فقط وقتی تاریخ کامل (MM/YY) یا شبا کامل (۲۶ کاراکتر) است نشان داده می‌شود،
-    // تا موقع تایپِ ناتمام مزاحم نشود.
-    val expiryError = if (expiry.length == 5 && !isValidExpiryNotPast(expiry)) {
-        if (str.isFa) "تاریخ انقضا معتبر نیست یا گذشته است (MM/YY، ماه ۰۱ تا ۱۲)" else "Expiry is invalid or in the past (MM/YY, month 01–12)"
-    } else null
-    val ibanError = if (iban.length == 26 && !isValidIranIban(iban)) {
-        if (str.isFa) "شبا معتبر نیست؛ ۲۶ کاراکتر با IR را بررسی کنید" else "IBAN is not valid; check the 26 characters starting with IR"
     } else null
 
     // پیش‌نویس فعلی از روی فیلدها؛ هم ذخیره و هم «اسکن کارت» از همین استفاده می‌کنند.
@@ -198,10 +180,6 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
         cardExpiry = expiry.trim(),
         cardCvv = cvv,
         cardPin = cardPin,
-        iban = normalizeIban(iban),
-        accountNumber = accountNumber,
-        mobileBank = mobileBank.trim(),
-        branch = branch.trim(),
         fullName = fullName.trim(),
         email = email.trim(),
         phone = phone.trim(),
@@ -394,33 +372,12 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
             ItemKind.Card -> {
                 Field(if (str.isFa) "نام بانک" else "Bank Name", bankName, { bankName = it })
                 Field(if (str.isFa) "نام دارندهٔ کارت" else "Cardholder Name", holder, { holder = it })
-                Field(
-                    if (str.isFa) "شمارهٔ کارت" else "Card Number",
-                    formatCardNumber(number),
-                    { number = it.filter { ch -> ch.isDigit() }.take(19) },
-                    mono = true, keyboard = KeyboardType.Number,
-                )
+                Field(if (str.isFa) "شمارهٔ کارت" else "Card Number", number, { number = it.filter { ch -> ch.isDigit() }.take(19) }, mono = true, keyboard = KeyboardType.Number)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        Field(
-                            if (str.isFa) "انقضا (MM/YY)" else "Expiry (MM/YY)",
-                            expiry,
-                            { expiry = formatExpiry(it) },
-                            mono = true, error = expiryError,
-                        )
-                    }
+                    Box(Modifier.weight(1f)) { Field(if (str.isFa) "انقضا (MM/YY)" else "Expiry (MM/YY)", expiry, { expiry = it.take(5) }, mono = true) }
                     Box(Modifier.weight(1f)) { Field("CVV2", cvv, { cvv = it.filter { ch -> ch.isDigit() }.take(4) }, mono = true, keyboard = KeyboardType.NumberPassword) }
                 }
                 Field(if (str.isFa) "رمز کارت / PIN (اختیاری)" else "Card PIN (optional)", cardPin, { cardPin = it.filter { ch -> ch.isDigit() }.take(8) }, mono = true, hidden = true, keyboard = KeyboardType.NumberPassword)
-                Field(
-                    if (str.isFa) "شبا (IR + ۲۲ رقم، اختیاری)" else "IBAN (IR + 22 digits, optional)",
-                    formatIban(iban),
-                    { iban = normalizeIban(it) },
-                    mono = true, keyboard = KeyboardType.Number, error = ibanError,
-                )
-                Field(if (str.isFa) "شماره حساب (اختیاری)" else "Account Number (optional)", accountNumber, { accountNumber = it.filter { ch -> ch.isDigit() }.take(20) }, mono = true, keyboard = KeyboardType.Number)
-                Field(if (str.isFa) "اطلاعات همراه‌بانک (اختیاری؛ برنامه، نام کاربری، شمارهٔ ثبت‌شده)" else "Mobile Bank (optional; app, username, registered phone)", mobileBank, { mobileBank = it })
-                Field(if (str.isFa) "شعبه (اختیاری)" else "Branch (optional)", branch, { branch = it })
                 // اسکن کارت با دوربین (Track C): فقط شماره و تاریخ خوانده می‌شود،
                 // CVV2 و PIN هرگز اسکن نمی‌شوند؛ نتیجه اول در صفحهٔ تأیید نشان داده می‌شود.
                 if (onScanCard != null) {
@@ -533,7 +490,7 @@ fun EditScreen(initial: ItemPayload?, isNew: Boolean, busy: Boolean, onSave: (It
                 .background(if (busy) c.divider else c.primary)
                 .clickable(enabled = !busy, role = Role.Button) {
                     tried = true
-                    if (title.isNotBlank() && totpError == null && expiryError == null && ibanError == null) {
+                    if (title.isNotBlank() && totpError == null) {
                         onSave(currentPayload())
                     }
                 },
