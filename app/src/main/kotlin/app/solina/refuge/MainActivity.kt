@@ -99,6 +99,7 @@ import app.solina.refuge.ui.screens.ChangeMasterPasswordScreen
 import app.solina.refuge.ui.screens.CodesScreen
 import app.solina.refuge.ui.screens.ConfirmWordsScreen
 import app.solina.refuge.ui.screens.CreatePasswordScreen
+import app.solina.refuge.core.notes.AlarmScheduler
 import app.solina.refuge.core.notes.TaskReminderScheduler
 import app.solina.refuge.core.notes.completeTask
 import app.solina.refuge.core.notes.overdueCount
@@ -118,6 +119,7 @@ import app.solina.refuge.ui.screens.RecoveryEntryScreen
 import app.solina.refuge.ui.screens.RecoveryWordsScreen
 import app.solina.refuge.ui.screens.ResetPasswordScreen
 import app.solina.refuge.scan.CardScanResult
+import app.solina.refuge.ui.screens.BankCardsScreen
 import app.solina.refuge.ui.screens.CardScanConfirmScreen
 import app.solina.refuge.ui.screens.CardScanScreen
 import app.solina.refuge.ui.screens.ScanScreen
@@ -1041,6 +1043,7 @@ private fun Root(
 private enum class Tab(val icon: ImageVector) {
     Home(RefugeIcons.Home),
     Vault(RefugeIcons.Lock),
+    BankCards(RefugeIcons.Card),
     Codes(RefugeIcons.Clock),
     NotesTasks(RefugeIcons.Checklist),
     Settings(RefugeIcons.Sliders),
@@ -1372,11 +1375,11 @@ private fun MainApp(
             if (next != null) {
                 val created = repo.add(next)
                 if (created.payload.dueAt > 0) {
-                    TaskReminderScheduler.scheduleOneTime(activity, created.id, created.payload.dueAt)
+                    AlarmScheduler.schedule(activity, created.id, created.payload.dueAt)
                 }
                 toast = "انجام شد؛ نسخهٔ بعدی ساخته شد"
             } else {
-                TaskReminderScheduler.cancel(activity, item.id)
+                AlarmScheduler.cancel(activity, item.id)
                 toast = "انجام شد"
             }
         }
@@ -2070,6 +2073,7 @@ private fun MainApp(
                             onOpenItem = { detailId = it },
                             onGoVault = { tab = Tab.Vault },
                             onGoCodes = { tab = Tab.Codes },
+                            onGoBankCards = { tab = Tab.BankCards },
                             onGoGenerator = { generator = true },
                             onAdd = { detailId = null; prefill = null; editing = true },
                             onScan = { scanning = true },
@@ -2093,6 +2097,20 @@ private fun MainApp(
                             density = listDensity,
                             showSecrets = showSecrets,
                             onToggleShowSecrets = { showSecrets = !showSecrets },
+                        )
+                        Tab.BankCards -> BankCardsScreen(
+                            items = items,
+                            onAdd = { detailId = null; prefill = ItemPayload(kind = ItemKind.Card); editing = true },
+                            onEdit = { detailId = it; editing = true },
+                            onDelete = { id ->
+                                scope.launch {
+                                    runCatching { repo.delete(id) }
+                                    toast = "به سطل زباله منتقل شد"
+                                    refreshTrash()
+                                }
+                            },
+                            onToast = { toast = it },
+                            clipboardClearMillis = clipboardClear.millis,
                         )
                         Tab.Codes -> CodesScreen(
                             items = items,
@@ -2138,6 +2156,13 @@ private fun MainApp(
                                     val saved = if (id == null) repo.add(payload)
                                     else runCatching { repo.update(id, payload) }.getOrNull() ?: return@launch
                                     onCreated(saved.id)
+                                    // یادآوری یادداشت: موعد دارد و بایگانی نیست → آلارم (دقیق یا WorkManager)؛
+                                    // وگرنه هر یادآوریِ قبلی‌اش لغو می‌شود.
+                                    if (!saved.payload.archived && saved.payload.dueAt > 0) {
+                                        AlarmScheduler.schedule(activity, saved.id, saved.payload.dueAt)
+                                    } else {
+                                        AlarmScheduler.cancel(activity, saved.id)
+                                    }
                                 }
                             },
                             onSaveTask = { id, payload, onCreated ->
@@ -2146,15 +2171,15 @@ private fun MainApp(
                                     else runCatching { repo.update(id, payload) }.getOrNull() ?: return@launch
                                     onCreated(saved.id)
                                     if (!saved.payload.done && saved.payload.dueAt > 0) {
-                                        TaskReminderScheduler.scheduleOneTime(activity, saved.id, saved.payload.dueAt)
+                                        AlarmScheduler.schedule(activity, saved.id, saved.payload.dueAt)
                                     } else {
-                                        TaskReminderScheduler.cancel(activity, saved.id)
+                                        AlarmScheduler.cancel(activity, saved.id)
                                     }
                                 }
                             },
                             onDeleteItem = { id ->
                                 scope.launch {
-                                    TaskReminderScheduler.cancel(activity, id)
+                                    AlarmScheduler.cancel(activity, id)
                                     runCatching { repo.delete(id) }
                                     toast = "به سطل زباله رفت"
                                 }
@@ -2163,7 +2188,7 @@ private fun MainApp(
                             onSnoozeTask = { item, dueAt ->
                                 scope.launch {
                                     runCatching { repo.update(item.id, item.payload.copy(dueAt = dueAt)) }
-                                    TaskReminderScheduler.scheduleOneTime(activity, item.id, dueAt)
+                                    AlarmScheduler.schedule(activity, item.id, dueAt)
                                     toast = "به تعویق افتاد"
                                 }
                             },
@@ -2304,6 +2329,7 @@ private fun NavBar(selected: Tab, overdueCount: Int = 0, onSelect: (Tab) -> Unit
             val label = when (t) {
                 Tab.Home -> str.tabHome
                 Tab.Vault -> str.tabVault
+                Tab.BankCards -> str.tabBankCards
                 Tab.Codes -> str.tabCodes
                 Tab.NotesTasks -> str.tabNotesTasks
                 Tab.Settings -> str.tabSettings

@@ -81,14 +81,15 @@ class VaultRepository(
         runCatching { reconcileTaskDues(list) }
     }
 
-    /** موعدهای متن‌باز را با فهرست فعلی کارها هم‌خوان می‌کند (پس از load یا همگام‌سازی). */
+    /** موعدهای متن‌باز را با فهرست فعلی کارها و یادداشت‌ها هم‌خوان می‌کند (پس از load یا همگام‌سازی). */
     private suspend fun reconcileTaskDues(list: List<VaultItem>) {
         val existing = store.allTaskDues(vaultId()).associateBy { it.id }
-        val pending = list.filter { it.payload.kind == ItemKind.Task && !it.payload.done && it.payload.dueAt > 0 }
+        val pending = list.filter { dueKindOf(it.payload) != null && !it.payload.done && !it.payload.archived && it.payload.dueAt > 0 }
         for (item in pending) {
             val old = existing[item.id]
-            if (old == null || old.dueAt != item.payload.dueAt) {
-                store.saveTaskDue(item.id, item.payload.dueAt, 0L, vaultId())
+            val kind = dueKindOf(item.payload)!!
+            if (old == null || old.dueAt != item.payload.dueAt || old.kind != kind) {
+                store.saveTaskDue(item.id, item.payload.dueAt, 0L, vaultId(), kind)
             }
         }
         for (meta in existing.values) {
@@ -96,22 +97,23 @@ class VaultRepository(
         }
     }
 
-    /** همهٔ موعدهای متن‌باز (برای یادآور پس‌زمینه؛ فقط شناسه + زمان، بدون محتوا). */
+    /** همهٔ موعدهای متن‌باز (برای یادآور پس‌زمینه؛ فقط شناسه + زمان + نوع، بدون محتوا). */
     suspend fun taskDues(): List<TaskDueMeta> = store.allTaskDues(vaultId())
 
-    /** ثبت اینکه برای این کار یادآوری فرستاده شد (تا دوباره تکرار نشود). */
+    /** ثبت اینکه برای این آیتم یادآوری فرستاده شد (تا دوباره تکرار نشود). نوع ردیف حفظ می‌شود. */
     suspend fun markTaskNotified(id: String, at: Long) {
         // عمداً از فهرست حافظه خوانده نمی‌شود: وقتی خزانه قفل است آن فهرست خالی است،
         // ولی یادآور دقیقاً در همان حالت باید بتواند علامت بزند.
         val due = store.allTaskDues(vaultId()).firstOrNull { it.id == id } ?: return
-        store.saveTaskDue(id, due.dueAt, at, vaultId())
+        store.saveTaskDue(id, due.dueAt, at, vaultId(), due.kind)
     }
 
-    /** هم‌خوان‌کردن یک ورودی با جدول موعد: فقط کار ناتمامِ دارای موعد ردیف دارد. */
+    /** هم‌خوان‌کردن یک ورودی با جدول موعد: فقط کار ناتمامِ دارای موعد یا یادداشتِ دارای موعد ردیف دارد. */
     private suspend fun syncTaskDue(item: VaultItem) {
         val p = item.payload
-        if (p.kind == ItemKind.Task && !p.done && p.dueAt > 0) {
-            store.saveTaskDue(item.id, p.dueAt, 0L, vaultId())
+        val kind = dueKindOf(p)
+        if (kind != null && !p.done && !p.archived && p.dueAt > 0) {
+            store.saveTaskDue(item.id, p.dueAt, 0L, vaultId(), kind)
         } else {
             store.deleteTaskDue(item.id, vaultId())
         }
@@ -151,6 +153,8 @@ class VaultRepository(
         listOf(
             p.kind.code, p.title, p.username, p.password, p.website,
             p.totpSecret, p.otpType.code, p.cardNumber, p.bankName,
+            p.cardHolder, p.cardExpiry, p.cardCvv, p.cardPin,
+            p.iban, p.accountNumber, p.mobileBank, p.branch,
             p.fullName, p.email, p.phone, p.nationalId, p.category, p.tags.joinToString(","), p.note,
             p.body, p.checklist.joinToString(",") { "${it.text}:${it.done}" },
             p.priority.code, p.dueAt.toString(), p.repeat.code, p.done.toString(), p.linkedItemId, p.linkedNoteId,
@@ -455,6 +459,16 @@ class VaultRepository(
     }
 
     companion object {
+        /**
+         * نوع ردیف موعد برای یک ورودی؛ فقط کار و یادداشت سریع موعد می‌گیرند.
+         * ورودی‌های خزانه (ورود/کارت/هویت/یادداشت امن) هرگز موعد ندارند.
+         */
+        fun dueKindOf(payload: ItemPayload): String? = when (payload.kind) {
+            ItemKind.Task -> "task"
+            ItemKind.QuickNote -> "note"
+            else -> null
+        }
+
         const val MAX_HISTORY = 10
         /** حداکثر طول نام پیوست در فراداده (نام‌های بلندتر بریده می‌شوند). */
         const val MAX_ATTACHMENT_NAME = 255
