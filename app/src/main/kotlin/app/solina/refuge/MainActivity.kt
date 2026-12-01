@@ -1089,6 +1089,8 @@ private fun MainApp(
     val screenshotsAllowed by container.securityPrefs.screenshotsAllowed.collectAsState()
     val listDensity by container.securityPrefs.listDensity.collectAsState()
     var editing by remember { mutableStateOf(false) }
+    /** وقتی ویرایشگر از بخش کارت‌ها (یا از جزئیات یک ورودی) باز می‌شود، نوع ورودی قفل می‌ماند. */
+    var editorLockedKind by remember { mutableStateOf<ItemKind?>(null) }
     var generator by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
@@ -1935,8 +1937,9 @@ private fun MainApp(
                         initial = scanDraft ?: if (detailId == null) prefill else detailItem?.payload,
                         isNew = detailId == null,
                         busy = saving,
-                        onCancel = { editing = false; prefill = null; scanDraft = null },
+                        onCancel = { editing = false; prefill = null; scanDraft = null; editorLockedKind = null },
                         onScanCard = { draft -> scanDraft = draft; editing = false; cardScanning = true },
+                        lockedKind = editorLockedKind,
                         onSave = { payload ->
                             saving = true
                             scope.launch {
@@ -1953,6 +1956,7 @@ private fun MainApp(
                                     editing = false
                                     prefill = null
                                     scanDraft = null
+                                    editorLockedKind = null
                                 } catch (e: Exception) {
                                     toast = "ذخیره نشد: خزانه قفل است یا خطای ذخیره‌سازی"
                                 } finally {
@@ -1967,7 +1971,7 @@ private fun MainApp(
                         history = history,
                         breachCount = detailId?.let { breachState.breachedIds[it] } ?: 0,
                         onBack = { detailId = null },
-                        onEdit = { editing = true },
+                        onEdit = { editorLockedKind = detailItem?.payload?.kind; editing = true },
                         onDelete = {
                             val id = detailId!!
                             scope.launch {
@@ -2074,6 +2078,7 @@ private fun MainApp(
                             onGoVault = { tab = Tab.Vault },
                             onGoCodes = { tab = Tab.Codes },
                             onGoBankCards = { tab = Tab.BankCards },
+                            onGoSettings = { tab = Tab.Settings },
                             onGoGenerator = { generator = true },
                             onAdd = { detailId = null; prefill = null; editing = true },
                             onScan = { scanning = true },
@@ -2100,8 +2105,8 @@ private fun MainApp(
                         )
                         Tab.BankCards -> BankCardsScreen(
                             items = items,
-                            onAdd = { detailId = null; prefill = ItemPayload(kind = ItemKind.Card); editing = true },
-                            onEdit = { detailId = it; editing = true },
+                            onAdd = { detailId = null; prefill = ItemPayload(kind = ItemKind.Card); editorLockedKind = ItemKind.Card; editing = true },
+                            onEdit = { detailId = it; editorLockedKind = ItemKind.Card; editing = true },
                             onDelete = { id ->
                                 scope.launch {
                                     runCatching { repo.delete(id) }
@@ -2109,6 +2114,8 @@ private fun MainApp(
                                     refreshTrash()
                                 }
                             },
+                            trashedCount = trashed.size,
+                            onOpenTrash = { showTrash = true; refreshTrash() },
                             onToast = { toast = it },
                             clipboardClearMillis = clipboardClear.millis,
                         )
@@ -2311,6 +2318,11 @@ private fun MainApp(
     }
 }
 
+/**
+ * نوار پایین: ۶ تب باید در عرض باریک‌ترین گوشی‌ها (۳۶۰dp) جا شوند.
+ * هر تب وزن مساوی می‌گیرد و برچسب کوتاه دارد؛ قبلاً هر تب دست‌کم ۷۲dp بود
+ * (قرص ۵۶dp + ۱۶dp فاصله) و روی گوشی ۳۹۳dp، تب تنظیمات (چپ‌ترین در RTL) بیرون می‌افتاد.
+ */
 @Composable
 private fun NavBar(selected: Tab, overdueCount: Int = 0, onSelect: (Tab) -> Unit) {
     val c = Refuge.colors
@@ -2329,23 +2341,24 @@ private fun NavBar(selected: Tab, overdueCount: Int = 0, onSelect: (Tab) -> Unit
             val label = when (t) {
                 Tab.Home -> str.tabHome
                 Tab.Vault -> str.tabVault
-                Tab.BankCards -> str.tabBankCards
+                Tab.BankCards -> str.tabBankCardsShort
                 Tab.Codes -> str.tabCodes
-                Tab.NotesTasks -> str.tabNotesTasks
+                Tab.NotesTasks -> str.tabNotesTasksShort
                 Tab.Settings -> str.tabSettings
             }
             Column(
                 Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(16.dp))
                     .clickable(role = Role.Tab, onClick = { onSelect(t) })
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 2.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
                     Modifier
-                        .size(width = 56.dp, height = 32.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(width = 48.dp, height = 28.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(if (active) c.primaryContainer else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2370,8 +2383,9 @@ private fun NavBar(selected: Tab, overdueCount: Int = 0, onSelect: (Tab) -> Unit
                 Text(
                     label,
                     color = if (active) c.text else c.muted,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
                 )
             }
         }

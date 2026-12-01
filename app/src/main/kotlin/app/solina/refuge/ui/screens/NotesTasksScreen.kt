@@ -225,7 +225,7 @@ fun NotesTasksScreen(
                     )
                 }
                 Box(Modifier.statusBarsPadding().padding(top = 12.dp)) {
-                    IconAction(RefugeIcons.Check, "سطل زباله", tint = c.text, background = c.container, onClick = onOpenTrash)
+                    IconAction(RefugeIcons.Trash, "سطل زباله", tint = c.text, background = c.container, onClick = onOpenTrash)
                 }
             }
             AnimatedFilterRow(listOf(str.notesSub, str.tasksSub), subTab) { subTab = it }
@@ -305,8 +305,8 @@ fun NotesTasksScreen(
         // دکمهٔ بزرگ «+» برای ثبت سریع (حداکثر ۲ ضربه تا ویرایشگر).
         Box(
             Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 24.dp, end = 20.dp)
+                .align(Alignment.BottomStart)
+                .padding(bottom = 24.dp, start = 20.dp)
                 .size(60.dp)
                 .clip(CircleShape)
                 .background(c.primary)

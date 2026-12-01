@@ -216,6 +216,8 @@ fun HomeScreen(
     onGoVault: () -> Unit,
     onGoCodes: () -> Unit,
     onGoBankCards: () -> Unit = {},
+    /** مسیر دوم به تنظیمات (اگر نوار پایین زمانی جا نشد، از خانه هم می‌شود رفت). */
+    onGoSettings: () -> Unit = {},
     onGoGenerator: () -> Unit,
     onAdd: () -> Unit,
     onScan: () -> Unit,
@@ -248,6 +250,7 @@ fun HomeScreen(
             Box(Modifier.weight(1f)) { ScreenTitle(str.tabHome) }
             Box(Modifier.statusBarsPadding().padding(top = 12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconAction(RefugeIcons.Sliders, str.tabSettings, tint = c.text, background = c.container, onClick = onGoSettings)
                     IconAction(if (showSecrets) RefugeIcons.EyeOff else RefugeIcons.Eye, if (showSecrets) "پنهان کردن رمزها" else "نمایش رمزها", tint = c.text, background = c.container, onClick = onToggleShowSecrets)
                     IconAction(RefugeIcons.Lock, str.lockVault, tint = c.text, background = c.container, onClick = onLock)
                 }
