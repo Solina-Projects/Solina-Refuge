@@ -46,12 +46,8 @@ import app.solina.refuge.core.formatJalali
 import app.solina.refuge.core.gregorianToJalali
 import app.solina.refuge.core.jalaliMonthLength
 import app.solina.refuge.core.jalaliToGregorian
-import app.solina.refuge.core.notes.MAX_CATEGORY_LENGTH
 import app.solina.refuge.core.notes.deriveTitle
-import app.solina.refuge.core.notes.distinctCategories
-import app.solina.refuge.core.notes.filterByCategory
 import app.solina.refuge.core.notes.isOverdue
-import app.solina.refuge.core.notes.normalizeCategory
 import app.solina.refuge.core.notes.searchNotesTasks
 import app.solina.refuge.core.notes.snoozeNextWeek
 import app.solina.refuge.core.notes.snoozeTomorrow
@@ -128,7 +124,6 @@ fun NotesTasksScreen(
     var subTab by remember { mutableStateOf(0) }
     var query by remember { mutableStateOf("") }
     var selectedTag by remember { mutableStateOf<String?>(null) }
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
     var showArchived by remember { mutableStateOf(false) }
     var taskView by remember { mutableStateOf(0) }
     var editingNoteId by remember { mutableStateOf<String?>(null) }
@@ -146,12 +141,7 @@ fun NotesTasksScreen(
         }.sortedBy { it.payload.title }
     }
     val tags = remember(items) { TagHelper.allTags(items.filter { it.payload.kind == ItemKind.QuickNote || it.payload.kind == ItemKind.Task }) }
-    val noteCategories = remember(notes) { distinctCategories(notes) }
-    val taskCategories = remember(tasks) { distinctCategories(tasks) }
     val now = System.currentTimeMillis()
-
-    // با عوض‌شدن زیربخش، فیلتر دسته‌بندی پاک می‌شود (دسته‌ها مال همان زیربخش‌اند).
-    LaunchedEffect(subTab) { selectedCategory = null }
 
     // بازشدن ویرایشگر یادداشت سریع از ویجت خانه.
     LaunchedEffect(newNoteSignal) {
@@ -185,7 +175,6 @@ fun NotesTasksScreen(
         NoteEditor(
             item = editingNote,
             linkables = linkables,
-            existingCategories = noteCategories,
             history = history,
             onRequestHistory = onRequestHistory,
             onRestoreHistory = { entry -> editingNote?.let { onRestoreHistory(it.id, entry) }; creatingNote = false; editingNoteId = null },
@@ -201,7 +190,6 @@ fun NotesTasksScreen(
             item = editingTask,
             linkables = linkables,
             notes = notes,
-            existingCategories = taskCategories,
             onSave = onSaveTask,
             onDelete = { id -> onDeleteItem(id); creatingTask = false; editingTaskId = null },
             onToggleDone = { item -> onToggleDone(item); creatingTask = false; editingTaskId = null },
@@ -267,21 +255,9 @@ fun NotesTasksScreen(
                     }
                 }
             }
-            // فیلتر دسته‌بندی آزاد («همه» + دسته‌های همین زیربخش)؛ فقط بعد از بازشدن قفل.
-            val visibleCategories = if (subTab == 0) noteCategories else taskCategories
-            if (visibleCategories.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChipButton(str.all, selectedCategory == null) { selectedCategory = null }
-                    visibleCategories.forEach { cat ->
-                        ChipButton(cat, selectedCategory == cat) {
-                            selectedCategory = if (selectedCategory == cat) null else cat
-                        }
-                    }
-                }
-            }
             if (subTab == 0) {
                 NotesList(
-                    notes = notes, query = query, selectedTag = selectedTag, selectedCategory = selectedCategory, showArchived = showArchived,
+                    notes = notes, query = query, selectedTag = selectedTag, showArchived = showArchived,
                     onToggleArchived = { showArchived = !showArchived },
                     onOpen = { editingNoteId = it.id },
                     onAdd = { creatingNote = true },
@@ -291,7 +267,7 @@ fun NotesTasksScreen(
                 )
             } else {
                 TasksList(
-                    tasks = tasks, query = query, selectedTag = selectedTag, selectedCategory = selectedCategory, view = taskView,
+                    tasks = tasks, query = query, selectedTag = selectedTag, view = taskView,
                     overdue = overdue, showDone = showDoneTasks,
                     onView = { taskView = it },
                     onToggleDoneView = { showDoneTasks = !showDoneTasks },
@@ -323,7 +299,6 @@ private fun NotesList(
     notes: List<VaultItem>,
     query: String,
     selectedTag: String?,
-    selectedCategory: String?,
     showArchived: Boolean,
     onToggleArchived: () -> Unit,
     onOpen: (VaultItem) -> Unit,
@@ -332,11 +307,10 @@ private fun NotesList(
 ) {
     val c = Refuge.colors
     val str = Refuge.strings
-    val filtered = remember(notes, query, selectedTag, selectedCategory, showArchived) {
+    val filtered = remember(notes, query, selectedTag, showArchived) {
         val base = searchNotesTasks(notes, emptyList(), query)
         val byTag = if (selectedTag == null) base else base.filter { TagHelper.matchesTag(it.payload, selectedTag) }
-        filterByCategory(byTag, selectedCategory)
-            .filter { it.payload.archived == showArchived }
+        byTag.filter { it.payload.archived == showArchived }
             .sortedWith(compareByDescending<VaultItem> { it.payload.pinned }.thenByDescending { it.payload.editedAt })
             .distinctById("notes") { it.id }
     }
@@ -403,7 +377,6 @@ private fun NotesList(
                         if (preview.isNotBlank()) Text(preview, color = c.muted, fontSize = 13.sp, maxLines = 2)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (p.checklist.isNotEmpty()) Pill("${doneCount.fa()}/${p.checklist.size.fa()} چک‌لیست", c.container, c.muted)
-                            if (p.category.isNotBlank()) Pill(p.category, c.container, c.muted)
                             p.tags.take(3).forEach { Pill("#$it", c.container, c.muted) }
                             Spacer(Modifier.weight(1f))
                             Text(formatJalali(p.editedAt), color = c.muted, fontSize = 12.sp)
@@ -421,7 +394,6 @@ private fun TasksList(
     tasks: List<VaultItem>,
     query: String,
     selectedTag: String?,
-    selectedCategory: String?,
     view: Int,
     overdue: Int,
     showDone: Boolean,
@@ -435,10 +407,10 @@ private fun TasksList(
     val c = Refuge.colors
     val str = Refuge.strings
     val now = System.currentTimeMillis()
-    val searched = remember(tasks, query, selectedTag, selectedCategory) {
+    val searched = remember(tasks, query, selectedTag) {
         val base = searchNotesTasks(emptyList(), tasks, query)
         val list = if (selectedTag == null) base else base.filter { TagHelper.matchesTag(it.payload, selectedTag) }
-        filterByCategory(list, selectedCategory).distinctById("tasks") { it.id }
+        list.distinctById("tasks") { it.id }
     }
     val views = listOf(str.viewToday, str.viewUpcoming, "${str.viewOverdue} (${overdue.fa()})")
     AnimatedFilterRow(views, view) { onView(it) }
@@ -556,7 +528,6 @@ private fun TaskRow(
                         TaskPriority.Medium -> str.priorityMedium
                         TaskPriority.Low -> str.priorityLow
                     }
-                    if (p.category.isNotBlank()) Pill(p.category, c.container, c.muted)
                     Pill(prio, if (p.priority == TaskPriority.High) c.secondaryContainer else c.container, if (p.priority == TaskPriority.High) c.onSecondaryContainer else c.muted)
                     if (p.repeat != TaskRepeat.None) {
                         Pill(
@@ -680,137 +651,6 @@ private fun TagEditor(tags: List<String>, onTags: (List<String>) -> Unit) {
     }
 }
 
-/**
- * دسته‌بندی آزاد یادداشت/کار: یک فیلد متنی + چیپ پیشنهاد از دسته‌های موجود.
- * دسته داخل blob رمز می‌شود؛ فقط همین‌جا (بعد از بازشدن قفل) دیده و ویرایش می‌شود.
- */
-@Composable
-private fun CategoryEditor(
-    existingCategories: List<String>,
-    value: String,
-    onValue: (String) -> Unit,
-) {
-    val c = Refuge.colors
-    val str = Refuge.strings
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(str.categoryLabel, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-        val suggestions = existingCategories.filter { normalizeCategory(it) != normalizeCategory(value) }
-        if (suggestions.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                suggestions.forEach { cat ->
-                    ChipButton(cat, false) { onValue(cat) }
-                }
-            }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(c.container)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(str.categoryHint, color = c.muted, fontSize = 14.sp)
-                BasicTextField(
-                    value = value,
-                    onValueChange = { onValue(it.take(MAX_CATEGORY_LENGTH)) },
-                    singleLine = true,
-                    textStyle = TextStyle(color = c.text, fontSize = 14.sp),
-                    cursorBrush = SolidColor(c.primary),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (value.isNotEmpty()) {
-                Text(
-                    "×", color = c.muted, fontSize = 18.sp,
-                    modifier = Modifier.clickable { onValue("") }.padding(6.dp),
-                )
-            }
-        }
-    }
-}
-
-/**
- * انتخاب موعد شمسی + ساعت (مشترک ویرایشگر کار و یادداشت).
- * تاریخ با استپر سال/ماه/روز و ساعت با استپر ساعت/دقیقه؛ «امروز/فردا» میان‌بر دارد.
- */
-@Composable
-private fun DueDatePicker(
-    hasDue: Boolean,
-    onHasDue: (Boolean) -> Unit,
-    jy: Int,
-    jm: Int,
-    jd: Int,
-    hour: Int,
-    minute: Int,
-    onDateChange: (Int, Int, Int) -> Unit,
-    onTimeChange: (Int, Int) -> Unit,
-    dueAt: Long,
-    now: Long,
-) {
-    val c = Refuge.colors
-    val str = Refuge.strings
-    val dayLen = jalaliMonthLength(jy, jm)
-    val safeJd = jd.coerceAtMost(dayLen)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(str.dueDate, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChipButton(str.noDueDate, !hasDue) { onHasDue(false) }
-            ChipButton(str.setDueDate, hasDue) { onHasDue(true) }
-        }
-        if (hasDue) {
-            Card(padding = 14.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Stepper("سال", jy.fa(), onMinus = { onDateChange(jy - 1, jm, safeJd) }, onPlus = { onDateChange(jy + 1, jm, safeJd) })
-                        Stepper(
-                            "ماه", JALALI_MONTHS[jm - 1],
-                            onMinus = {
-                                val nm = if (jm == 1) 12 else jm - 1
-                                onDateChange(if (jm == 1) jy - 1 else jy, nm, safeJd)
-                            },
-                            onPlus = {
-                                val nm = if (jm == 12) 1 else jm + 1
-                                onDateChange(if (jm == 12) jy + 1 else jy, nm, safeJd)
-                            },
-                        )
-                        Stepper(
-                            "روز", safeJd.fa(),
-                            onMinus = { onDateChange(jy, jm, if (safeJd == 1) dayLen else safeJd - 1) },
-                            onPlus = { onDateChange(jy, jm, if (safeJd == dayLen) 1 else safeJd + 1) },
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Stepper(
-                            str.dueTime + " (ساعت)", hour.fa(),
-                            onMinus = { onTimeChange(if (hour == 0) 23 else hour - 1, minute) },
-                            onPlus = { onTimeChange(if (hour == 23) 0 else hour + 1, minute) },
-                        )
-                        Stepper(
-                            "دقیقه", minute.fa(),
-                            onMinus = { onTimeChange(hour, if (minute == 0) 55 else minute - 5) },
-                            onPlus = { onTimeChange(hour, if (minute >= 55) 0 else minute + 5) },
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChipButton("امروز", false) {
-                            val t = millisToJalaliParts(now)
-                            onDateChange(t.jy, t.jm, t.jd)
-                        }
-                        ChipButton("فردا", false) {
-                            val t = millisToJalaliParts(now + 86_400_000L)
-                            onDateChange(t.jy, t.jm, t.jd)
-                        }
-                    }
-                    Text("موعد: ${formatJalali(dueAt)}، ساعت ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}", color = c.muted, fontSize = 13.sp)
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun LinkPicker(
     title: String,
@@ -857,7 +697,6 @@ private fun LinkPicker(
 private fun NoteEditor(
     item: VaultItem?,
     linkables: List<VaultItem>,
-    existingCategories: List<String>,
     history: List<HistoryEntry>,
     onRequestHistory: (String) -> Unit,
     onRestoreHistory: (HistoryEntry) -> Unit,
@@ -869,22 +708,12 @@ private fun NoteEditor(
     val c = Refuge.colors
     val str = Refuge.strings
     val key = item?.id ?: "new"
-    val now = System.currentTimeMillis()
-    val todayParts = millisToJalaliParts(now)
     var body by remember(key) { mutableStateOf(item?.payload?.body.orEmpty()) }
     var checklist by remember(key) { mutableStateOf(item?.payload?.checklist.orEmpty()) }
     var tags by remember(key) { mutableStateOf(item?.payload?.tags.orEmpty()) }
-    var category by remember(key) { mutableStateOf(item?.payload?.category.orEmpty()) }
     var pinned by remember(key) { mutableStateOf(item?.payload?.pinned ?: false) }
     var archived by remember(key) { mutableStateOf(item?.payload?.archived ?: false) }
     var linkedItemId by remember(key) { mutableStateOf(item?.payload?.linkedItemId.orEmpty()) }
-    // موعد یادداشت (یادآوری): مثل کار، با همان انتخاب‌گر شمسی.
-    var hasDue by remember(key) { mutableStateOf((item?.payload?.dueAt ?: 0L) > 0) }
-    var jy by remember(key) { mutableStateOf(item?.payload?.dueAt?.takeIf { it > 0 }?.let { millisToJalaliParts(it).jy } ?: todayParts.jy) }
-    var jm by remember(key) { mutableStateOf(item?.payload?.dueAt?.takeIf { it > 0 }?.let { millisToJalaliParts(it).jm } ?: todayParts.jm) }
-    var jd by remember(key) { mutableStateOf(item?.payload?.dueAt?.takeIf { it > 0 }?.let { millisToJalaliParts(it).jd } ?: todayParts.jd) }
-    var hour by remember(key) { mutableStateOf(item?.payload?.dueAt?.takeIf { it > 0 }?.let { millisToJalaliParts(it).hour } ?: 9) }
-    var minute by remember(key) { mutableStateOf(item?.payload?.dueAt?.takeIf { it > 0 }?.let { millisToJalaliParts(it).minute } ?: 0) }
     var currentId by remember(key) { mutableStateOf<String?>(item?.id) }
     var lastSaved by remember(key) { mutableStateOf<ItemPayload?>(item?.payload?.copy(editedAt = 0L)) }
     var saveState by remember(key) { mutableStateOf("") }
@@ -897,24 +726,19 @@ private fun NoteEditor(
         if (item != null) onRequestHistory(item.id)
     }
 
-    val dayLen = jalaliMonthLength(jy, jm)
-    val safeJd = jd.coerceAtMost(dayLen)
-    val dueAt = if (hasDue) jalaliToMillis(jy, jm, safeJd, hour, minute) else 0L
     val draft = ItemPayload(
         kind = ItemKind.QuickNote,
         title = deriveTitle(body).ifBlank { "یادداشت" },
         body = body,
         checklist = checklist.filter { it.text.isNotBlank() },
         tags = tags,
-        category = normalizeCategory(category),
-        dueAt = dueAt,
         pinned = pinned,
         archived = archived,
         linkedItemId = linkedItemId,
         createdAt = item?.payload?.createdAt ?: 0L,
         editedAt = 0L,
     )
-    val isBlank = body.isBlank() && draft.checklist.isEmpty() && tags.isEmpty() && dueAt <= 0 && category.isBlank()
+    val isBlank = body.isBlank() && draft.checklist.isEmpty() && tags.isEmpty()
     // ذخیرهٔ خودکار با تأخیر (بدون دکمهٔ ذخیره): هر تغییر ۶۰۰ میلی‌ثانیه بعد ذخیره می‌شود.
     LaunchedEffect(draft) {
         if (isBlank || draft == lastSaved) return@LaunchedEffect
@@ -1013,17 +837,6 @@ private fun NoteEditor(
                 )
             }
             TagEditor(tags = tags, onTags = { tags = it })
-            CategoryEditor(existingCategories = existingCategories, value = category, onValue = { category = it })
-            // موعد یادآوری یادداشت (فقط زمان در task_due می‌رود؛ محتوا هرگز)
-            DueDatePicker(
-                hasDue = hasDue,
-                onHasDue = { hasDue = it },
-                jy = jy, jm = jm, jd = jd, hour = hour, minute = minute,
-                onDateChange = { y, m, d -> jy = y; jm = m; jd = d },
-                onTimeChange = { h, m -> hour = h; minute = m },
-                dueAt = dueAt,
-                now = now,
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChipButton(if (pinned) "★ سنجاق‌شده" else str.pinNote, pinned) { pinned = !pinned }
                 ChipButton(if (archived) str.unarchive else str.archiveNote, archived) { archived = !archived }
@@ -1110,7 +923,6 @@ private fun TaskEditor(
     item: VaultItem?,
     linkables: List<VaultItem>,
     notes: List<VaultItem>,
-    existingCategories: List<String>,
     onSave: (String?, ItemPayload, (String) -> Unit) -> Unit,
     onDelete: (String) -> Unit,
     onToggleDone: (VaultItem) -> Unit,
@@ -1125,7 +937,6 @@ private fun TaskEditor(
     val todayParts = millisToJalaliParts(now)
     var title by remember(key) { mutableStateOf(item?.payload?.title.orEmpty()) }
     var desc by remember(key) { mutableStateOf(item?.payload?.body.orEmpty()) }
-    var category by remember(key) { mutableStateOf(item?.payload?.category.orEmpty()) }
     var priority by remember(key) { mutableStateOf(item?.payload?.priority ?: TaskPriority.Medium) }
     var repeat by remember(key) { mutableStateOf(item?.payload?.repeat ?: TaskRepeat.None) }
     var hasDue by remember(key) { mutableStateOf((item?.payload?.dueAt ?: 0L) > 0) }
@@ -1149,7 +960,6 @@ private fun TaskEditor(
         kind = ItemKind.Task,
         title = title.trim(),
         body = desc,
-        category = normalizeCategory(category),
         priority = priority,
         dueAt = dueAt,
         repeat = repeat,
@@ -1218,7 +1028,6 @@ private fun TaskEditor(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            CategoryEditor(existingCategories = existingCategories, value = category, onValue = { category = it })
             // اولویت
             Text("اولویت", color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1234,16 +1043,38 @@ private fun TaskEditor(
                 ChipButton(str.repeatWeekly, repeat == TaskRepeat.Weekly) { repeat = TaskRepeat.Weekly }
                 ChipButton(str.repeatMonthly, repeat == TaskRepeat.Monthly) { repeat = TaskRepeat.Monthly }
             }
-            // موعد شمسی + ساعت (اختیاری) — همان انتخاب‌گر ویرایشگر یادداشت
-            DueDatePicker(
-                hasDue = hasDue,
-                onHasDue = { hasDue = it },
-                jy = jy, jm = jm, jd = jd, hour = hour, minute = minute,
-                onDateChange = { y, m, d -> jy = y; jm = m; jd = d },
-                onTimeChange = { h, m -> hour = h; minute = m },
-                dueAt = dueAt,
-                now = now,
-            )
+            // موعد شمسی + ساعت (اختیاری)
+            Text(str.dueDate, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipButton(str.noDueDate, !hasDue) { hasDue = false }
+                ChipButton("تعیین موعد", hasDue) { hasDue = true }
+            }
+            if (hasDue) {
+                Card(padding = 14.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Stepper("سال", jy.fa(), onMinus = { jy-- }, onPlus = { jy++ })
+                            Stepper("ماه", JALALI_MONTHS[jm - 1], onMinus = { jm = if (jm == 1) 12 else jm - 1; if (jm == 12) jy-- }, onPlus = { jm = if (jm == 12) 1 else jm + 1; if (jm == 1) jy++ })
+                            Stepper("روز", safeJd.fa(), onMinus = { jd = if (safeJd == 1) dayLen else safeJd - 1 }, onPlus = { jd = if (safeJd == dayLen) 1 else safeJd + 1 })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Stepper(str.dueTime + " (ساعت)", hour.fa(), onMinus = { hour = if (hour == 0) 23 else hour - 1 }, onPlus = { hour = if (hour == 23) 0 else hour + 1 })
+                            Stepper("دقیقه", minute.fa(), onMinus = { minute = if (minute == 0) 55 else minute - 5 }, onPlus = { minute = if (minute >= 55) 0 else minute + 5 })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChipButton("امروز", false) {
+                                val t = millisToJalaliParts(now)
+                                jy = t.jy; jm = t.jm; jd = t.jd
+                            }
+                            ChipButton("فردا", false) {
+                                val t = millisToJalaliParts(now + 86_400_000L)
+                                jy = t.jy; jm = t.jm; jd = t.jd
+                            }
+                        }
+                        Text("موعد: ${formatJalali(dueAt)}، ساعت ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}", color = c.muted, fontSize = 13.sp)
+                    }
+                }
+            }
             // پیوندها
             val linkedVaultTitle = linkables.firstOrNull { it.id == linkedItemId }?.payload?.title
             val linkedNoteTitle = notes.firstOrNull { it.id == linkedNoteId }?.payload?.title
