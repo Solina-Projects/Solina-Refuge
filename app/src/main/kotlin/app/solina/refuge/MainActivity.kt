@@ -99,7 +99,6 @@ import app.solina.refuge.ui.screens.ChangeMasterPasswordScreen
 import app.solina.refuge.ui.screens.CodesScreen
 import app.solina.refuge.ui.screens.ConfirmWordsScreen
 import app.solina.refuge.ui.screens.CreatePasswordScreen
-import app.solina.refuge.core.notes.AlarmScheduler
 import app.solina.refuge.core.notes.TaskReminderScheduler
 import app.solina.refuge.core.notes.completeTask
 import app.solina.refuge.core.notes.overdueCount
@@ -1375,11 +1374,11 @@ private fun MainApp(
             if (next != null) {
                 val created = repo.add(next)
                 if (created.payload.dueAt > 0) {
-                    AlarmScheduler.schedule(activity, created.id, created.payload.dueAt)
+                    TaskReminderScheduler.scheduleOneTime(activity, created.id, created.payload.dueAt)
                 }
                 toast = "انجام شد؛ نسخهٔ بعدی ساخته شد"
             } else {
-                AlarmScheduler.cancel(activity, item.id)
+                TaskReminderScheduler.cancel(activity, item.id)
                 toast = "انجام شد"
             }
         }
@@ -2156,13 +2155,6 @@ private fun MainApp(
                                     val saved = if (id == null) repo.add(payload)
                                     else runCatching { repo.update(id, payload) }.getOrNull() ?: return@launch
                                     onCreated(saved.id)
-                                    // یادآوری یادداشت: موعد دارد و بایگانی نیست → آلارم (دقیق یا WorkManager)؛
-                                    // وگرنه هر یادآوریِ قبلی‌اش لغو می‌شود.
-                                    if (!saved.payload.archived && saved.payload.dueAt > 0) {
-                                        AlarmScheduler.schedule(activity, saved.id, saved.payload.dueAt)
-                                    } else {
-                                        AlarmScheduler.cancel(activity, saved.id)
-                                    }
                                 }
                             },
                             onSaveTask = { id, payload, onCreated ->
@@ -2171,15 +2163,15 @@ private fun MainApp(
                                     else runCatching { repo.update(id, payload) }.getOrNull() ?: return@launch
                                     onCreated(saved.id)
                                     if (!saved.payload.done && saved.payload.dueAt > 0) {
-                                        AlarmScheduler.schedule(activity, saved.id, saved.payload.dueAt)
+                                        TaskReminderScheduler.scheduleOneTime(activity, saved.id, saved.payload.dueAt)
                                     } else {
-                                        AlarmScheduler.cancel(activity, saved.id)
+                                        TaskReminderScheduler.cancel(activity, saved.id)
                                     }
                                 }
                             },
                             onDeleteItem = { id ->
                                 scope.launch {
-                                    AlarmScheduler.cancel(activity, id)
+                                    TaskReminderScheduler.cancel(activity, id)
                                     runCatching { repo.delete(id) }
                                     toast = "به سطل زباله رفت"
                                 }
@@ -2188,7 +2180,7 @@ private fun MainApp(
                             onSnoozeTask = { item, dueAt ->
                                 scope.launch {
                                     runCatching { repo.update(item.id, item.payload.copy(dueAt = dueAt)) }
-                                    AlarmScheduler.schedule(activity, item.id, dueAt)
+                                    TaskReminderScheduler.scheduleOneTime(activity, item.id, dueAt)
                                     toast = "به تعویق افتاد"
                                 }
                             },

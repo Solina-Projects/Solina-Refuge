@@ -134,8 +134,6 @@ data class AppStrings(
     val newNote: String,
     val newTask: String,
     val quickNote: String,
-    val categoryHint: String,
-    val setDueDate: String,
 )
 
 val PersianStrings = AppStrings(
@@ -265,8 +263,6 @@ val PersianStrings = AppStrings(
     newNote = "یادداشت جدید",
     newTask = "کار جدید",
     quickNote = "یادداشت سریع",
-    categoryHint = "دسته‌بندی… مثل «لیست خرید»",
-    setDueDate = "تعیین موعد",
 )
 
 val EnglishStrings = AppStrings(
@@ -396,8 +392,6 @@ val EnglishStrings = AppStrings(
     newNote = "New note",
     newTask = "New task",
     quickNote = "Quick note",
-    categoryHint = "Category… e.g. shopping list",
-    setDueDate = "Set due date",
 )
 
 fun stringsFor(lang: AppLanguage): AppStrings = when (lang) {
