@@ -15,13 +15,19 @@ fun isValidCardNumber16(digits: String): Boolean =
     digits.length == 16 && digits.all { it in '0'..'9' } && luhnValid(digits)
 
 /**
- * شبا را به شکل کانونی «IR + ۲۲ رقم» برمی‌گرداند (بدون فاصله)؛ ورودی خالی → "".
+ * شبا را به شکل کانونی «IR + حداکثر ۲۴ رقم» برمی‌گرداند (بدون فاصله)؛ ورودی خالی → "".
  * پیشوند IR و فاصله‌ها خودکار اضافه/حذف می‌شوند؛ فقط رقم‌ها نگه داشته می‌شوند.
+ * ساختار شبا «IR + ۲ رقم کنترل + ۲۲ رقم BBAN» است (۲۶ کاراکتر)؛ اگر ورودی با IR
+ * شروع شود، ۲۴ رقمِ بعد از آن نگه داشته می‌شود و اگر فقط رقم باشد، تا ۲۴ رقم
+ * (کنترل + BBAN) نگه داشته می‌شود تا تایپِ تدریجی، پیشوندِ شبای نهایی بماند.
  */
 fun normalizeIban(raw: String): String {
-    val digits = raw.filter { it in '0'..'9' }.take(22)
-    if (digits.isEmpty()) return ""
-    return "IR$digits"
+    val compact = raw.filter { !it.isWhitespace() }.uppercase()
+    val digits = if (compact.startsWith("IR")) compact.substring(2).filter { it in '0'..'9' }
+    else compact.filter { it in '0'..'9' }
+    val kept = digits.take(24)
+    if (kept.isEmpty()) return ""
+    return "IR$kept"
 }
 
 /** شبا را برای نمایش به گروه‌های ۴تایی می‌شکند («IR77 8201 …»). */
